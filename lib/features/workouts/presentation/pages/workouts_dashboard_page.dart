@@ -100,7 +100,7 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
                   );
                 },
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('+ Створити'),
+                label: const Text('Створити'),
               ),
             ],
           ),
