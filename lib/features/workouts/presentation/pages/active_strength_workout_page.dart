@@ -23,6 +23,12 @@ class ActiveStrengthWorkoutPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ActiveWorkoutCubit, ActiveWorkoutState>(
+      buildWhen: (previous, current) {
+        if (previous is ActiveWorkoutInProgress && current is ActiveWorkoutInProgress) {
+          return !identical(previous.session, current.session);
+        }
+        return true;
+      },
       listener: (context, state) {
         if (state is ActiveWorkoutSaved) {
           context.read<WorkoutHistoryCubit>().loadHistory();
@@ -76,7 +82,7 @@ class ActiveStrengthWorkoutPage extends StatelessWidget {
                 ),
               ],
             ),
-            bottomNavigationBar: RestTimerBar(state: state),
+            bottomNavigationBar: const RestTimerBar(),
             body: ListView(
               padding: const EdgeInsets.all(16),
               children: [

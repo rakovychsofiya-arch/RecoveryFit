@@ -21,7 +21,7 @@ class HealthPage extends StatelessWidget {
             icon: const Icon(Icons.refresh),
             tooltip: 'Оновити дані',
             onPressed: () {
-              context.read<HealthCubit>().fetchTodayHealth();
+              context.read<HealthCubit>().refresh();
             },
           ),
         ],
@@ -79,7 +79,7 @@ class HealthPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: () => context.read<HealthCubit>().fetchTodayHealth(),
+                      onPressed: () => context.read<HealthCubit>().refresh(),
                       child: const Text('Спробувати знову'),
                     ),
                   ],
@@ -93,7 +93,7 @@ class HealthPage extends StatelessWidget {
             final selectedDate = state.selectedDate;
 
             return RefreshIndicator(
-              onRefresh: () => context.read<HealthCubit>().fetchHealthForDate(selectedDate),
+              onRefresh: () => context.read<HealthCubit>().refresh(),
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [

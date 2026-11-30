@@ -6,9 +6,35 @@ import '../cubit/active_workout_state.dart';
 import 'full_timer_modal.dart';
 
 class RestTimerBar extends StatelessWidget {
+  const RestTimerBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ActiveWorkoutCubit, ActiveWorkoutState>(
+      buildWhen: (previous, current) {
+        if (previous is ActiveWorkoutInProgress && current is ActiveWorkoutInProgress) {
+          return previous.timerSecondsRemaining != current.timerSecondsRemaining ||
+              previous.timerTotalDuration != current.timerTotalDuration ||
+              previous.isTimerRunning != current.isTimerRunning ||
+              previous.isStopwatchMode != current.isStopwatchMode ||
+              previous.stopwatchSeconds != current.stopwatchSeconds;
+        }
+        return previous.runtimeType != current.runtimeType;
+      },
+      builder: (context, state) {
+        if (state is! ActiveWorkoutInProgress) {
+          return const SizedBox.shrink();
+        }
+        return _RestTimerBarBody(state: state);
+      },
+    );
+  }
+}
+
+class _RestTimerBarBody extends StatelessWidget {
   final ActiveWorkoutInProgress state;
 
-  const RestTimerBar({super.key, required this.state});
+  const _RestTimerBarBody({required this.state});
 
   @override
   Widget build(BuildContext context) {

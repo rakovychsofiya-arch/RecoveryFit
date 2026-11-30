@@ -8,6 +8,8 @@ class HealthCubit extends Cubit<HealthState> {
   final GetDailyHealthUseCase getDailyHealthUseCase;
   final GetSleepSessionsUseCase getSleepSessionsUseCase;
 
+  DateTime _viewDate = DateTime.now();
+
   HealthCubit({
     required this.getDailyHealthUseCase,
     required this.getSleepSessionsUseCase,
@@ -15,7 +17,11 @@ class HealthCubit extends Cubit<HealthState> {
 
   Future<void> fetchTodayHealth() => fetchHealthForDate(DateTime.now());
 
+  /// Повторно читає день, який зараз відкритий. Не скидає вибір на сьогодні.
+  Future<void> refresh() => fetchHealthForDate(_viewDate);
+
   Future<void> fetchHealthForDate(DateTime date) async {
+    _viewDate = date;
     emit(HealthLoading());
     try {
       final now = DateTime.now();
