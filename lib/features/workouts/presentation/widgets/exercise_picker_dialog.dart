@@ -54,7 +54,10 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
     setState(() {
       _filteredExercises = _allExercises.where((ex) {
         final matchesCategory = _selectedCategory == 'Всі' || ex.category == _selectedCategory;
-        final matchesQuery = ex.name.toLowerCase().contains(query);
+        final description = ex.description?.toLowerCase() ?? '';
+        final matchesQuery = query.isEmpty ||
+            ex.name.toLowerCase().contains(query) ||
+            description.contains(query);
         return matchesCategory && matchesQuery;
       }).toList();
     });
@@ -95,7 +98,7 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
           TextField(
             controller: _searchController,
             decoration: const InputDecoration(
-              hintText: 'Пошук вправи...',
+              hintText: 'Пошук за назвою або описом...',
               prefixIcon: Icon(Icons.search),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
@@ -139,14 +142,32 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                         separatorBuilder: (context, index) => const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final ex = _filteredExercises[index];
+                          final description = ex.description?.trim();
+                          final hasDescription = description != null && description.isNotEmpty;
                           return ListTile(
+                            isThreeLine: hasDescription,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             leading: CircleAvatar(
                               backgroundColor: AppTheme.primaryColor.withAlpha(25),
                               child: const Icon(Icons.fitness_center, color: AppTheme.primaryColor),
                             ),
                             title: Text(ex.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                            subtitle: Text('${ex.category} • ${_equipmentLabel(ex.equipment.name)}'),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('${ex.category} • ${_equipmentLabel(ex.equipment.name)}'),
+                                if (hasDescription)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      description,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontSize: 12, height: 1.3, color: Colors.grey.shade600),
+                                    ),
+                                  ),
+                              ],
+                            ),
                             trailing: const Icon(Icons.add_circle_outline, color: AppTheme.primaryColor),
                             onTap: () {
                               Navigator.pop(context, ex);
