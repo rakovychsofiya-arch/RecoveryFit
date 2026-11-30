@@ -13,22 +13,32 @@ class HealthCubit extends Cubit<HealthState> {
     required this.getSleepSessionsUseCase,
   }) : super(HealthInitial());
 
-  Future<void> fetchTodayHealth() async {
+  Future<void> fetchTodayHealth() => fetchHealthForDate(DateTime.now());
+
+  Future<void> fetchHealthForDate(DateTime date) async {
     emit(HealthLoading());
     try {
       final now = DateTime.now();
-      final startOfDay = DateTime(now.year, now.month, now.day);
-      final sleepWindowStart = startOfDay.subtract(const Duration(hours: 14));
+      final bool isToday = date.year == now.year && date.month == now.month && date.day == now.day;
 
-      final metric = await getDailyHealthUseCase(now) ??
-          HealthMetric(date: now, stepsCount: 0, activeCalories: 0);
+      final startOfDay = DateTime(date.year, date.month, date.day);
+      // Вікно для сну за добу: від 18:00 дня напередодні
+      final sleepWindowStart = startOfDay.subtract(const Duration(hours: 6));
+      final sleepWindowEnd = isToday ? now : startOfDay.add(const Duration(hours: 18));
+
+      final metric = await getDailyHealthUseCase(date) ??
+          HealthMetric(date: date, stepsCount: 0, activeCalories: 0);
 
       final sleepSessions = await getSleepSessionsUseCase(
         startDate: sleepWindowStart,
-        endDate: now,
+        endDate: sleepWindowEnd,
       );
 
-      emit(HealthLoaded(metric: metric, sleepSessions: sleepSessions));
+      emit(HealthLoaded(
+        metric: metric,
+        sleepSessions: sleepSessions,
+        selectedDate: date,
+      ));
     } catch (e) {
       emit(HealthError('Не вдалося завантажити дані: $e'));
     }

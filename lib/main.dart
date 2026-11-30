@@ -5,6 +5,7 @@ import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'features/health/data/datasources/health_remote_data_source.dart';
 import 'features/health/data/repositories/health_repository_impl.dart';
+import 'features/health/domain/repositories/health_repository.dart';
 import 'features/health/domain/usecases/get_daily_health_usecase.dart';
 import 'features/health/domain/usecases/get_sleep_sessions_usecase.dart';
 import 'features/health/presentation/cubit/health_cubit.dart';
@@ -17,6 +18,7 @@ import 'features/workouts/domain/usecases/get_templates_usecase.dart';
 import 'features/workouts/domain/usecases/get_workout_usecase.dart';
 import 'features/workouts/domain/usecases/save_template_usecase.dart';
 import 'features/workouts/domain/usecases/save_workout_usecase.dart';
+import 'features/workouts/domain/usecases/sync_workouts_with_health_usecase.dart';
 import 'features/workouts/presentation/cubit/active_workout_cubit.dart';
 import 'features/workouts/presentation/cubit/workout_history_cubit.dart';
 import 'features/workouts/presentation/cubit/workout_templates_cubit.dart';
@@ -49,6 +51,10 @@ void main() async {
 
   final getDailyHealthUseCase = GetDailyHealthUseCase(healthRepository);
   final getSleepSessionsUseCase = GetSleepSessionsUseCase(healthRepository);
+  final syncWorkoutsWithHealthUseCase = SyncWorkoutsWithHealthUseCase(
+    healthRepository: healthRepository,
+    workoutRepository: workoutRepository,
+  );
 
   runApp(FitnessApp(
     getExercisesUseCase: getExercisesUseCase,
@@ -59,7 +65,9 @@ void main() async {
     deleteWorkoutUseCase: deleteWorkoutUseCase,
     getDailyHealthUseCase: getDailyHealthUseCase,
     getSleepSessionsUseCase: getSleepSessionsUseCase,
+    syncWorkoutsWithHealthUseCase: syncWorkoutsWithHealthUseCase,
     workoutRepository: workoutRepository,
+    healthRepository: healthRepository,
   ));
 }
 
@@ -72,7 +80,9 @@ class FitnessApp extends StatelessWidget {
   final DeleteWorkoutUseCase deleteWorkoutUseCase;
   final GetDailyHealthUseCase getDailyHealthUseCase;
   final GetSleepSessionsUseCase getSleepSessionsUseCase;
+  final SyncWorkoutsWithHealthUseCase syncWorkoutsWithHealthUseCase;
   final WorkoutRepositoryImpl workoutRepository;
+  final HealthRepository healthRepository;
 
   const FitnessApp({
     super.key,
@@ -84,7 +94,9 @@ class FitnessApp extends StatelessWidget {
     required this.deleteWorkoutUseCase,
     required this.getDailyHealthUseCase,
     required this.getSleepSessionsUseCase,
+    required this.syncWorkoutsWithHealthUseCase,
     required this.workoutRepository,
+    required this.healthRepository,
   });
 
   @override
@@ -109,11 +121,13 @@ class FitnessApp extends StatelessWidget {
             getWorkoutsUseCase: getWorkoutsUseCase,
             deleteWorkoutUseCase: deleteWorkoutUseCase,
             saveWorkoutUseCase: saveWorkoutUseCase,
+            syncWorkoutsWithHealthUseCase: syncWorkoutsWithHealthUseCase,
           )..loadHistory(),
         ),
         BlocProvider(
           create: (_) => ActiveWorkoutCubit(
             saveWorkoutUseCase: saveWorkoutUseCase,
+            healthRepository: healthRepository,
           ),
         ),
       ],

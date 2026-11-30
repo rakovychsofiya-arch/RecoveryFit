@@ -28,4 +28,20 @@ class HealthRepositoryImpl implements HealthRepository {
       await remoteDataSource.getDailyMetric(DateTime.now());
     }
   }
+
+  @override
+  Future<Map<String, int>> getWorkoutMetricsInInterval({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    return await remoteDataSource.getWorkoutMetricsInInterval(startDate, endDate);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getExternalWorkouts({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    return await remoteDataSource.getWorkoutSessionsInInterval(startDate, endDate);
+  }
 }

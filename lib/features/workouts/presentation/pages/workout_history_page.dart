@@ -8,14 +8,36 @@ import '../../domain/entities/workout_session.dart';
 import '../cubit/workout_history_cubit.dart';
 import '../cubit/workout_history_state.dart';
 
-class WorkoutHistoryPage extends StatelessWidget {
+class WorkoutHistoryPage extends StatefulWidget {
   const WorkoutHistoryPage({super.key});
+
+  @override
+  State<WorkoutHistoryPage> createState() => _WorkoutHistoryPageState();
+}
+
+class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
+  DateTime? _selectedDateFilter;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Історія тренувань'),
+        actions: [
+          IconButton(
+            icon: Icon(
+              Icons.calendar_month,
+              color: _selectedDateFilter != null ? Colors.amberAccent : Colors.white,
+            ),
+            tooltip: _selectedDateFilter != null ? 'Фільтр за датою (активний)' : 'Обрати дату тренування',
+            onPressed: () => _pickFilterDate(context),
+          ),
+          IconButton(
+            icon: const Icon(Icons.sync),
+            tooltip: 'Синхронізувати з годинником',
+            onPressed: () => _handleSync(context),
+          ),
+        ],
       ),
       body: BlocBuilder<WorkoutHistoryCubit, WorkoutHistoryState>(
         builder: (context, state) {
@@ -39,9 +61,15 @@ class WorkoutHistoryPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Проведіть своє перше тренування у вкладці "Тренування", і воно з\'явиться тут.',
+                        'Проведіть своє перше тренування або натисніть кнопку синхронізації вгорі для імпорту з годинника.',
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: () => _handleSync(context),
+                        icon: const Icon(Icons.sync),
+                        label: const Text('Синхронізувати з годинником'),
                       ),
                     ],
                   ),
@@ -49,15 +77,83 @@ class WorkoutHistoryPage extends StatelessWidget {
               );
             }
 
+            final displayedSessions = _selectedDateFilter == null
+                ? state.sessions
+                : state.sessions.where((s) =>
+                    s.date.year == _selectedDateFilter!.year &&
+                    s.date.month == _selectedDateFilter!.month &&
+                    s.date.day == _selectedDateFilter!.day).toList();
+
             return RefreshIndicator(
-              onRefresh: () => context.read<WorkoutHistoryCubit>().loadHistory(),
-              child: ListView.builder(
+              onRefresh: () => _handleSync(context),
+              child: ListView(
                 padding: const EdgeInsets.all(16),
-                itemCount: state.sessions.length,
-                itemBuilder: (context, index) {
-                  final session = state.sessions[index];
-                  return _buildSessionCard(context, session);
-                },
+                children: [
+                  // Плашка активного фільтра за датою
+                  if (_selectedDateFilter != null) ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryColor.withAlpha(20),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppTheme.primaryColor.withAlpha(50)),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.calendar_today, size: 16, color: AppTheme.primaryColor),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Дата: ${DateFormatter.formatDate(_selectedDateFilter!)}',
+                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                              ),
+                            ],
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _selectedDateFilter = null;
+                              });
+                            },
+                            icon: const Icon(Icons.close, size: 16, color: Colors.redAccent),
+                            label: const Text('Скинути', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  if (displayedSessions.isEmpty && _selectedDateFilter != null)
+                    Padding(
+                      padding: const EdgeInsets.all(32.0),
+                      child: Column(
+                        children: [
+                          Icon(Icons.event_busy, size: 48, color: Colors.grey.shade400),
+                          const SizedBox(height: 12),
+                          Text(
+                            'На ${DateFormatter.formatDate(_selectedDateFilter!)} тренувань не знайдено.',
+                            style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _selectedDateFilter = null;
+                              });
+                            },
+                            child: const Text('Показати всі тренування'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    for (var session in displayedSessions)
+                      _buildSessionCard(context, session),
+                ],
               ),
             );
           }
@@ -70,6 +166,69 @@ class WorkoutHistoryPage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _pickFilterDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDateFilter ?? DateTime.now(),
+      firstDate: DateTime(2023, 1, 1),
+      lastDate: DateTime.now().add(const Duration(days: 1)),
+    );
+    if (picked != null) {
+      setState(() {
+        _selectedDateFilter = picked;
+      });
+    }
+  }
+
+  Future<void> _handleSync(BuildContext context) async {
+    final cubit = context.read<WorkoutHistoryCubit>();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+            ),
+            SizedBox(width: 12),
+            Text('Синхронізація з годинником...'),
+          ],
+        ),
+        duration: Duration(milliseconds: 1500),
+      ),
+    );
+
+    final result = await cubit.syncWithHealthConnect();
+    if (!context.mounted) return;
+
+    if (result != null) {
+      if (result.hasChanges) {
+        final List<String> details = [];
+        if (result.enrichedCount > 0) {
+          details.add('додано пульс/калорії для ${result.enrichedCount} тренувань');
+        }
+        if (result.importedCount > 0) {
+          details.add('імпортовано ${result.importedCount} тренувань з годинника');
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.primaryColor,
+            content: Text('⌚ Готово! ${details.join(", ")}.'),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('⌚ Дані актуальні: нових тренувань на годиннику не виявлено.'),
+            duration: Duration(seconds: 3),
+          ),
+        );
+      }
+    }
   }
 
   Widget _buildSessionCard(BuildContext context, WorkoutSession session) {
@@ -186,6 +345,76 @@ class WorkoutHistoryPage extends StatelessWidget {
                 Text(
                   'Зона м\'язів: ${session.targetMuscleGroup} • Тривалість: ${session.durationMinutes} хв',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                ),
+              ],
+              // Показники калорій та пульсу з годинника
+              if (session.caloriesBurned != null || session.avgHeartRate != null || (session.notes != null && session.notes!.contains('годинника'))) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (session.caloriesBurned != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.deepOrange.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.deepOrange.shade200),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.local_fire_department, size: 14, color: Colors.deepOrange),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${session.caloriesBurned} ккал',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (session.avgHeartRate != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.red.shade200),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.favorite, size: 14, color: Colors.red),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${session.avgHeartRate} bpm',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red.shade800),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (session.notes != null && session.notes!.contains('годинника'))
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: Colors.blueGrey.shade50,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.blueGrey.shade200),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.watch, size: 13, color: Colors.blueGrey),
+                            SizedBox(width: 4),
+                            Text(
+                              'з годинника ⌚',
+                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.blueGrey),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
               ],
               Row(
@@ -331,7 +560,7 @@ class WorkoutHistoryPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
                 ),
                 const SizedBox(height: 4),
-                const Text('Вправ виконано', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                const Text('Вправ', style: TextStyle(fontSize: 12, color: Colors.black54)),
               ],
             ),
             Container(width: 1, height: 36, color: Colors.grey.shade300),
@@ -342,9 +571,35 @@ class WorkoutHistoryPage extends StatelessWidget {
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
                 ),
                 const SizedBox(height: 4),
-                const Text('Всього підходів', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                const Text('Підходів', style: TextStyle(fontSize: 12, color: Colors.black54)),
               ],
             ),
+            if (session.caloriesBurned != null) ...[
+              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Column(
+                children: [
+                  Text(
+                    '${session.caloriesBurned}',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade700),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('Ккал 🔥', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                ],
+              ),
+            ],
+            if (session.avgHeartRate != null) ...[
+              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Column(
+                children: [
+                  Text(
+                    '${session.avgHeartRate}',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('BPM ❤️', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                ],
+              ),
+            ],
           ],
         ),
       ),

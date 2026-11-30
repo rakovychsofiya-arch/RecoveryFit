@@ -13,4 +13,16 @@ abstract class HealthRepository {
 
   /// Синхронізувати/витягнути свіжі дані з Health Connect / Apple Health
   Future<void> syncHealthData();
+
+  /// Отримати середній пульс та калорії за часове вікно тренування
+  Future<Map<String, int>> getWorkoutMetricsInInterval({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
+  /// Отримати сесії тренувань, зафіксовані годинником
+  Future<List<Map<String, dynamic>>> getExternalWorkouts({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
 }

@@ -9,16 +9,20 @@ import '../../domain/entities/workout_session.dart';
 import '../../domain/entities/workout_set.dart';
 import '../../domain/entities/workout_template.dart';
 import '../../domain/usecases/save_workout_usecase.dart';
+import '../../../health/domain/repositories/health_repository.dart';
 import 'active_workout_state.dart';
 
 class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
   final SaveWorkoutUseCase saveWorkoutUseCase;
+  final HealthRepository? healthRepository;
   final Uuid _uuid = const Uuid();
   Timer? _restTimer;
   DateTime? _timerEndTime;
 
-  ActiveWorkoutCubit({required this.saveWorkoutUseCase})
-      : super(ActiveWorkoutInitial());
+  ActiveWorkoutCubit({
+    required this.saveWorkoutUseCase,
+    this.healthRepository,
+  }) : super(ActiveWorkoutInitial());
 
   // Почати силове тренування (з шаблону або вільне)
   void startStrengthWorkout({WorkoutTemplate? template, String? title}) {
@@ -400,6 +404,42 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
     try {
       var sessionToSave = state.session;
+
+      // Спроба автоматично підтягнути середній пульс та калорії з годинника за час тренування
+      if (healthRepository != null) {
+        try {
+          final now = DateTime.now();
+          final startTime = sessionToSave.date.subtract(const Duration(minutes: 35));
+          final metrics = await healthRepository!.getWorkoutMetricsInInterval(
+            startDate: startTime,
+            endDate: now,
+          );
+
+          if (metrics.isNotEmpty) {
+            final hr = metrics['avgHeartRate'];
+            final cal = metrics['caloriesBurned'];
+            if (sessionToSave is StrengthWorkoutSession) {
+              sessionToSave = sessionToSave.copyWith(
+                avgHeartRate: sessionToSave.avgHeartRate ?? hr,
+                caloriesBurned: sessionToSave.caloriesBurned ?? cal,
+              );
+            } else if (sessionToSave is CardioWorkoutSession) {
+              sessionToSave = sessionToSave.copyWith(
+                avgHeartRate: sessionToSave.avgHeartRate ?? hr,
+                caloriesBurned: sessionToSave.caloriesBurned ?? cal,
+              );
+            } else if (sessionToSave is StretchingWorkoutSession) {
+              sessionToSave = sessionToSave.copyWith(
+                avgHeartRate: sessionToSave.avgHeartRate ?? hr,
+                caloriesBurned: sessionToSave.caloriesBurned ?? cal,
+              );
+            }
+          }
+        } catch (_) {
+          // Якщо годинник ще не скинув дані — зберігаємо як є
+        }
+      }
+
       if (sessionToSave is StrengthWorkoutSession) {
         // Усі підходи, які користувач заніс у тренування, автоматично вважаються виконаними
         final completedExercises = sessionToSave.exercises.map((ex) {

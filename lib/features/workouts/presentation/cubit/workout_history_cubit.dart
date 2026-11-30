@@ -3,17 +3,20 @@ import '../../domain/entities/workout_session.dart';
 import '../../domain/usecases/delete_workout_usecase.dart';
 import '../../domain/usecases/get_workout_usecase.dart';
 import '../../domain/usecases/save_workout_usecase.dart';
+import '../../domain/usecases/sync_workouts_with_health_usecase.dart';
 import 'workout_history_state.dart';
 
 class WorkoutHistoryCubit extends Cubit<WorkoutHistoryState> {
   final GetWorkoutsUseCase getWorkoutsUseCase;
   final DeleteWorkoutUseCase deleteWorkoutUseCase;
   final SaveWorkoutUseCase saveWorkoutUseCase;
+  final SyncWorkoutsWithHealthUseCase? syncWorkoutsWithHealthUseCase;
 
   WorkoutHistoryCubit({
     required this.getWorkoutsUseCase,
     required this.deleteWorkoutUseCase,
     required this.saveWorkoutUseCase,
+    this.syncWorkoutsWithHealthUseCase,
   }) : super(WorkoutHistoryInitial());
 
   Future<void> loadHistory() async {
@@ -23,6 +26,18 @@ class WorkoutHistoryCubit extends Cubit<WorkoutHistoryState> {
       emit(WorkoutHistoryLoaded(list));
     } catch (e) {
       emit(WorkoutHistoryError('Помилка завантаження історії: $e'));
+    }
+  }
+
+  Future<SyncWorkoutsResult?> syncWithHealthConnect() async {
+    if (syncWorkoutsWithHealthUseCase == null) return null;
+    try {
+      final result = await syncWorkoutsWithHealthUseCase!();
+      await loadHistory();
+      return result;
+    } catch (e) {
+      emit(WorkoutHistoryError('Помилка синхронізації з годинником: $e'));
+      return null;
     }
   }
 
