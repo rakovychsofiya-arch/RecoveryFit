@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/exercise.dart';
 import '../../domain/usecases/get_exercises_usecase.dart';
+import 'equipment_label.dart';
 
 class ExercisePickerDialog extends StatefulWidget {
   final GetExercisesUseCase getExercisesUseCase;
@@ -155,7 +156,7 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('${ex.category} • ${_equipmentLabel(ex.equipment.name)}'),
+                                Text('${ex.category} • ${equipmentLabel(ex.equipment)}'),
                                 if (hasDescription)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
@@ -181,18 +182,5 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
     );
   }
 
-  String _equipmentLabel(String eq) {
-    switch (eq) {
-      case 'barbell':
-        return 'Штанга';
-      case 'dumbbells':
-        return 'Гантелі';
-      case 'machine':
-        return 'Тренажер';
-      case 'bodyweight':
-        return 'Власна вага';
-      default:
-        return eq;
-    }
-  }
 }
+
