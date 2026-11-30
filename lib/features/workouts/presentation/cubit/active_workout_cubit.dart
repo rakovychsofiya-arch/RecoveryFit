@@ -277,7 +277,12 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
     if (state is! ActiveWorkoutInProgress) return;
 
     _timerEndTime = DateTime.now().add(Duration(seconds: seconds));
-    emit(state.copyWith(timerSecondsRemaining: seconds, isTimerRunning: true));
+    emit(state.copyWith(
+      timerSecondsRemaining: seconds,
+      timerTotalDuration: seconds,
+      isTimerRunning: true,
+      isStopwatchMode: false,
+    ));
 
     _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final current = this.state;
@@ -294,6 +299,84 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         emit(current.copyWith(timerSecondsRemaining: remaining, isTimerRunning: true));
       }
     });
+  }
+
+  // Додати / відняти секунди (+15с / -15с)
+  void adjustTimer(int deltaSeconds) {
+    final state = this.state;
+    if (state is! ActiveWorkoutInProgress) return;
+
+    if (!state.isTimerRunning || _timerEndTime == null) {
+      final newSeconds = (state.timerSecondsRemaining + deltaSeconds).clamp(5, 600);
+      startRestTimer(newSeconds);
+      return;
+    }
+
+    _timerEndTime = _timerEndTime!.add(Duration(seconds: deltaSeconds));
+    final remaining = _timerEndTime!.difference(DateTime.now()).inSeconds;
+
+    if (remaining <= 0) {
+      stopRestTimer();
+    } else {
+      final newTotal = state.timerTotalDuration + (deltaSeconds > 0 ? deltaSeconds : 0);
+      emit(state.copyWith(
+        timerSecondsRemaining: remaining,
+        timerTotalDuration: newTotal > remaining ? newTotal : remaining,
+      ));
+    }
+  }
+
+  // Пауза / Відновлення таймера
+  void togglePlayPauseTimer() {
+    final state = this.state;
+    if (state is! ActiveWorkoutInProgress) return;
+
+    if (state.isTimerRunning) {
+      _cancelTimer();
+      emit(state.copyWith(isTimerRunning: false));
+    } else {
+      if (state.timerSecondsRemaining > 0) {
+        startRestTimer(state.timerSecondsRemaining);
+      } else {
+        startRestTimer(60);
+      }
+    }
+  }
+
+  // Перемикання режимів: Таймер / Секундомір
+  void setStopwatchMode(bool isStopwatch) {
+    final state = this.state;
+    if (state is! ActiveWorkoutInProgress) return;
+    emit(state.copyWith(isStopwatchMode: isStopwatch));
+  }
+
+  // Робота секундоміра
+  void togglePlayPauseStopwatch() {
+    final state = this.state;
+    if (state is! ActiveWorkoutInProgress) return;
+
+    if (state.isTimerRunning) {
+      _cancelTimer();
+      emit(state.copyWith(isTimerRunning: false));
+    } else {
+      _cancelTimer();
+      emit(state.copyWith(isTimerRunning: true, isStopwatchMode: true));
+      _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        final current = this.state;
+        if (current is! ActiveWorkoutInProgress || !current.isStopwatchMode) {
+          timer.cancel();
+          return;
+        }
+        emit(current.copyWith(stopwatchSeconds: current.stopwatchSeconds + 1));
+      });
+    }
+  }
+
+  void resetStopwatch() {
+    final state = this.state;
+    if (state is! ActiveWorkoutInProgress) return;
+    _cancelTimer();
+    emit(state.copyWith(stopwatchSeconds: 0, isTimerRunning: false));
   }
 
   void stopRestTimer() {

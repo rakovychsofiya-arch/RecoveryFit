@@ -13,6 +13,7 @@ import '../cubit/active_workout_state.dart';
 import '../cubit/workout_history_cubit.dart';
 import '../cubit/workout_history_state.dart';
 import '../widgets/exercise_picker_dialog.dart';
+import '../widgets/full_timer_modal.dart';
 
 class ActiveStrengthWorkoutPage extends StatelessWidget {
   final GetExercisesUseCase getExercisesUseCase;
@@ -108,14 +109,14 @@ class ActiveStrengthWorkoutPage extends StatelessWidget {
                     }
                   },
                   icon: const Icon(Icons.add),
-                  label: const Text('+ Додати вправу з каталогу'),
+                  label: const Text('Додати вправу з каталогу'),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     side: const BorderSide(color: AppTheme.primaryColor, width: 1.5),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
-                const SizedBox(height: 60), // Відступ для нижньої панелі таймера
+                const SizedBox(height: 80), // Відступ для нижньої панелі таймера
               ],
             ),
           ),
@@ -417,58 +418,245 @@ class ActiveStrengthWorkoutPage extends StatelessWidget {
     ActiveWorkoutInProgress state,
     ActiveWorkoutCubit cubit,
   ) {
+    final bool hasActiveTime = state.isTimerRunning ||
+        state.timerSecondsRemaining > 0 ||
+        state.stopwatchSeconds > 0;
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF111827), // Стильний темний фон
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(15),
-            blurRadius: 10,
+            color: Colors.black.withAlpha(40),
+            blurRadius: 12,
             offset: const Offset(0, -4),
-          )
+          ),
         ],
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       child: SafeArea(
-        child: Row(
-          children: [
-            const Icon(Icons.timer_outlined, color: AppTheme.primaryColor),
-            const SizedBox(width: 8),
-            if (state.isTimerRunning) ...[
-              Text(
-                'Відпочинок: ${DateFormatter.formatSeconds(state.timerSecondsRemaining)}',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.primaryColor),
+        top: false,
+        child: hasActiveTime
+            ? _buildActiveTimerRow(context, state, cubit)
+            : _buildIdleTimerRow(context, cubit),
+      ),
+    );
+  }
+
+  Widget _buildActiveTimerRow(
+    BuildContext context,
+    ActiveWorkoutInProgress state,
+    ActiveWorkoutCubit cubit,
+  ) {
+    final bool isStopwatch = state.isStopwatchMode;
+    final int displaySeconds = isStopwatch ? state.stopwatchSeconds : state.timerSecondsRemaining;
+    final double progress = (!isStopwatch && state.timerTotalDuration > 0)
+        ? (state.timerSecondsRemaining / state.timerTotalDuration).clamp(0.0, 1.0)
+        : 1.0;
+
+    return Row(
+      children: [
+        // Міні-кільце прогресу як на фото користувача
+        GestureDetector(
+          onTap: () => _openFullTimerModal(context),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: CircularProgressIndicator(
+                  value: isStopwatch ? null : progress,
+                  strokeWidth: 4.5,
+                  backgroundColor: const Color(0xFF1E293B),
+                  valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF0284C7)),
+                ),
               ),
-              const Spacer(),
-              TextButton(
-                onPressed: () => cubit.startRestTimer(state.timerSecondsRemaining + 30),
-                child: const Text('+30с'),
+              Icon(
+                isStopwatch
+                    ? Icons.timer
+                    : (state.isTimerRunning ? Icons.hourglass_top_rounded : Icons.pause),
+                color: const Color(0xFF38BDF8),
+                size: 20,
               ),
-              IconButton(
-                icon: const Icon(Icons.close, color: Colors.grey),
-                onPressed: () => cubit.stopRestTimer(),
-              ),
-            ] else ...[
-              const Text('Відпочинок:', style: TextStyle(fontSize: 13, color: Colors.black54)),
-              const Spacer(),
-              _timerChip('60с', 60, cubit),
-              const SizedBox(width: 6),
-              _timerChip('90с', 90, cubit),
-              const SizedBox(width: 6),
-              _timerChip('120с', 120, cubit),
             ],
-          ],
+          ),
+        ),
+        const SizedBox(width: 12),
+
+        // Цифри таймера та підпис (натискання відкриває великий годинник)
+        Expanded(
+          child: InkWell(
+            onTap: () => _openFullTimerModal(context),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        DateFormatter.formatSeconds(displaySeconds),
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(
+                        Icons.open_in_full,
+                        size: 13,
+                        color: Color(0xFF38BDF8),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    isStopwatch
+                        ? (state.isTimerRunning ? 'Секундомір іде' : 'Секундомір на паузі')
+                        : (state.isTimerRunning ? 'Відпочинок...' : 'Пауза'),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.white60,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        // Кнопка -15s
+        if (!isStopwatch)
+          IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: const Text(
+              '-15s',
+              style: TextStyle(
+                color: Color(0xFF38BDF8),
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+            tooltip: '-15 секунд',
+            onPressed: () => cubit.adjustTimer(-15),
+          ),
+
+        // Кнопка +15s
+        if (!isStopwatch)
+          IconButton(
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            icon: const Text(
+              '+15s',
+              style: TextStyle(
+                color: Color(0xFF38BDF8),
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+              ),
+            ),
+            tooltip: '+15 секунд',
+            onPressed: () => cubit.adjustTimer(15),
+          ),
+
+        // Пауза / Старт
+        IconButton(
+          icon: Icon(
+            state.isTimerRunning ? Icons.pause_circle_filled : Icons.play_circle_filled,
+            color: const Color(0xFF0284C7),
+            size: 32,
+          ),
+          tooltip: state.isTimerRunning ? 'Пауза' : 'Продовжити',
+          onPressed: () {
+            if (isStopwatch) {
+              cubit.togglePlayPauseStopwatch();
+            } else {
+              cubit.togglePlayPauseTimer();
+            }
+          },
+        ),
+
+        // Закрити / зупинити
+        IconButton(
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          icon: const Icon(Icons.close, color: Colors.white38, size: 20),
+          tooltip: 'Скинути таймер',
+          onPressed: () {
+            if (isStopwatch) {
+              cubit.resetStopwatch();
+            } else {
+              cubit.stopRestTimer();
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildIdleTimerRow(BuildContext context, ActiveWorkoutCubit cubit) {
+    return Row(
+      children: [
+        IconButton(
+          icon: const Icon(Icons.timer_outlined, color: Color(0xFF38BDF8), size: 22),
+          tooltip: 'Відкрити годинник',
+          onPressed: () => _openFullTimerModal(context),
+        ),
+        const Text(
+          'Відпочинок:',
+          style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w500),
+        ),
+        const Spacer(),
+        _darkTimerChip('60с', 60, cubit),
+        const SizedBox(width: 6),
+        _darkTimerChip('90с', 90, cubit),
+        const SizedBox(width: 6),
+        _darkTimerChip('120с', 120, cubit),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const Icon(Icons.open_in_full, color: Colors.white70, size: 18),
+          tooltip: 'Розгорнути таймер',
+          onPressed: () => _openFullTimerModal(context),
+        ),
+      ],
+    );
+  }
+
+  Widget _darkTimerChip(String label, int seconds, ActiveWorkoutCubit cubit) {
+    return InkWell(
+      onTap: () => cubit.startRestTimer(seconds),
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1F2937),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFF374151)),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF38BDF8),
+          ),
         ),
       ),
     );
   }
 
-  Widget _timerChip(String label, int seconds, ActiveWorkoutCubit cubit) {
-    return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 12)),
-      padding: EdgeInsets.zero,
-      visualDensity: VisualDensity.compact,
-      onPressed: () => cubit.startRestTimer(seconds),
+  void _openFullTimerModal(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const FullTimerModal(),
     );
   }
 
