@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/app_theme.dart';
+import '../analytics/presentation/pages/analytics_page.dart';
 import '../health/presentation/pages/health_page.dart';
 import '../workouts/domain/usecases/get_exercises_usecase.dart';
 import '../workouts/presentation/pages/workout_history_page.dart';
@@ -27,7 +27,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     super.initState();
     _pages = [
       WorkoutsDashboardPage(getExercisesUseCase: widget.getExercisesUseCase),
-      const HealthPage(),
+      HealthPage(
+        onOpenAnalytics: () {
+          setState(() {
+            _currentIndex = 2;
+          });
+        },
+      ),
+      const AnalyticsPage(),
       const WorkoutHistoryPage(),
     ];
   }
@@ -41,7 +48,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        indicatorColor: AppTheme.primaryLight.withAlpha(50),
         onDestinationSelected: (index) {
           setState(() {
             _currentIndex = index;
@@ -50,17 +56,22 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.fitness_center_outlined),
-            selectedIcon: Icon(Icons.fitness_center, color: AppTheme.primaryColor),
+            selectedIcon: Icon(Icons.fitness_center),
             label: 'Тренування',
           ),
           NavigationDestination(
             icon: Icon(Icons.health_and_safety_outlined),
-            selectedIcon: Icon(Icons.health_and_safety, color: AppTheme.primaryColor),
+            selectedIcon: Icon(Icons.health_and_safety),
             label: 'Здоров\'я',
           ),
           NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'Аналітика',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.history_outlined),
-            selectedIcon: Icon(Icons.history, color: AppTheme.primaryColor),
+            selectedIcon: Icon(Icons.history),
             label: 'Історія',
           ),
         ],

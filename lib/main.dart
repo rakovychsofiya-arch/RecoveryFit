@@ -3,6 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/database/database_helper.dart';
 import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_cubit.dart';
+import 'features/analytics/domain/usecases/get_exercise_progress_usecase.dart';
+import 'features/analytics/domain/usecases/get_recovery_calendar_usecase.dart';
+import 'features/analytics/domain/usecases/get_sleep_analytics_usecase.dart';
+import 'features/analytics/presentation/cubit/analytics_cubit.dart';
+import 'features/analytics/presentation/cubit/exercise_progress_cubit.dart';
+import 'features/analytics/presentation/cubit/recovery_calendar_cubit.dart';
 import 'features/health/data/datasources/health_remote_data_source.dart';
 import 'features/health/data/repositories/health_repository_impl.dart';
 import 'features/health/domain/repositories/health_repository.dart';
@@ -29,6 +36,7 @@ void main() async {
   // 1. Ініціалізація бази даних SQLite
   final dbHelper = DatabaseHelper.instance;
   await dbHelper.database; // Тригерить створення таблиць та початковий seed вправ
+  final initialThemeMode = await ThemeCubit.loadSavedThemeMode(dbHelper);
 
   // 2. Ініціалізація локальних сповіщень (для таймера та годинника)
   await NotificationService.instance.init();
@@ -51,6 +59,15 @@ void main() async {
 
   final getDailyHealthUseCase = GetDailyHealthUseCase(healthRepository);
   final getSleepSessionsUseCase = GetSleepSessionsUseCase(healthRepository);
+  final getSleepAnalyticsSessionsUseCase = GetSleepAnalyticsSessionsUseCase(healthRepository);
+  final getRecoveryCalendarUseCase = GetRecoveryCalendarUseCase(
+    healthRepository: healthRepository,
+    workoutRepository: workoutRepository,
+  );
+  final getExerciseProgressUseCase = GetExerciseProgressUseCase(
+    workoutRepository: workoutRepository,
+    healthRepository: healthRepository,
+  );
   final syncWorkoutsWithHealthUseCase = SyncWorkoutsWithHealthUseCase(
     healthRepository: healthRepository,
     workoutRepository: workoutRepository,
@@ -65,9 +82,14 @@ void main() async {
     deleteWorkoutUseCase: deleteWorkoutUseCase,
     getDailyHealthUseCase: getDailyHealthUseCase,
     getSleepSessionsUseCase: getSleepSessionsUseCase,
+    getSleepAnalyticsSessionsUseCase: getSleepAnalyticsSessionsUseCase,
+    getRecoveryCalendarUseCase: getRecoveryCalendarUseCase,
+    getExerciseProgressUseCase: getExerciseProgressUseCase,
     syncWorkoutsWithHealthUseCase: syncWorkoutsWithHealthUseCase,
     workoutRepository: workoutRepository,
     healthRepository: healthRepository,
+    dbHelper: dbHelper,
+    initialThemeMode: initialThemeMode,
   ));
 }
 
@@ -80,9 +102,14 @@ class FitnessApp extends StatelessWidget {
   final DeleteWorkoutUseCase deleteWorkoutUseCase;
   final GetDailyHealthUseCase getDailyHealthUseCase;
   final GetSleepSessionsUseCase getSleepSessionsUseCase;
+  final GetSleepAnalyticsSessionsUseCase getSleepAnalyticsSessionsUseCase;
+  final GetRecoveryCalendarUseCase getRecoveryCalendarUseCase;
+  final GetExerciseProgressUseCase getExerciseProgressUseCase;
   final SyncWorkoutsWithHealthUseCase syncWorkoutsWithHealthUseCase;
   final WorkoutRepositoryImpl workoutRepository;
   final HealthRepository healthRepository;
+  final DatabaseHelper dbHelper;
+  final ThemeMode initialThemeMode;
 
   const FitnessApp({
     super.key,
@@ -94,9 +121,14 @@ class FitnessApp extends StatelessWidget {
     required this.deleteWorkoutUseCase,
     required this.getDailyHealthUseCase,
     required this.getSleepSessionsUseCase,
+    required this.getSleepAnalyticsSessionsUseCase,
+    required this.getRecoveryCalendarUseCase,
+    required this.getExerciseProgressUseCase,
     required this.syncWorkoutsWithHealthUseCase,
     required this.workoutRepository,
     required this.healthRepository,
+    required this.dbHelper,
+    required this.initialThemeMode,
   });
 
   @override
@@ -104,10 +136,32 @@ class FitnessApp extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
+          create: (_) => ThemeCubit(
+            dbHelper: dbHelper,
+            initialMode: initialThemeMode,
+          ),
+        ),
+        BlocProvider(
           create: (_) => HealthCubit(
             getDailyHealthUseCase: getDailyHealthUseCase,
             getSleepSessionsUseCase: getSleepSessionsUseCase,
+            healthRepository: healthRepository,
           )..fetchTodayHealth(),
+        ),
+        BlocProvider(
+          create: (_) => AnalyticsCubit(
+            getSleepAnalyticsSessionsUseCase: getSleepAnalyticsSessionsUseCase,
+          ),
+        ),
+        BlocProvider(
+          create: (_) => RecoveryCalendarCubit(
+            getRecoveryCalendarUseCase: getRecoveryCalendarUseCase,
+          ),
+        ),
+        BlocProvider(
+          create: (_) => ExerciseProgressCubit(
+            getExerciseProgressUseCase: getExerciseProgressUseCase,
+          ),
         ),
         BlocProvider(
           create: (_) => WorkoutTemplatesCubit(
@@ -131,11 +185,17 @@ class FitnessApp extends StatelessWidget {
           ),
         ),
       ],
-      child: MaterialApp(
-        title: 'Fitness & Health App',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        home: MainNavigationScreen(getExercisesUseCase: getExercisesUseCase),
+      child: BlocBuilder<ThemeCubit, ThemeMode>(
+        builder: (context, themeMode) {
+          return MaterialApp(
+            title: 'RecoveryFit',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: themeMode,
+            home: MainNavigationScreen(getExercisesUseCase: getExercisesUseCase),
+          );
+        },
       ),
     );
   }
