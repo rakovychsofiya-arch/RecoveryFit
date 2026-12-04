@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/workout_session.dart';
 import 'cardio_details_card.dart';
@@ -11,12 +12,14 @@ void showWorkoutDetailsSheet(BuildContext context, WorkoutSession session) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => Container(
+    builder: (ctx) {
+      final c = AppTheme.of(ctx);
+      return Container(
       height: MediaQuery.of(ctx).size.height * 0.85,
       padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: c.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,11 +33,15 @@ void showWorkoutDetailsSheet(BuildContext context, WorkoutSession session) {
                   children: [
                     Text(
                       session.title,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: c.textPrimary,
+                      ),
                     ),
                     Text(
                       '${DateFormatter.formatDate(session.date)} • ${DateFormatter.formatTime(session.date)}',
-                      style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+                      style: TextStyle(fontSize: 13, color: c.textSecondary),
                     ),
                   ],
                 ),
@@ -70,18 +77,21 @@ void showWorkoutDetailsSheet(BuildContext context, WorkoutSession session) {
                 if (session.notes != null && session.notes!.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Card(
-                    color: Colors.amber.shade50,
+                    color: c.amberAccent.withAlpha(c.isDark ? 24 : 20),
                     child: Padding(
                       padding: const EdgeInsets.all(14.0),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.notes, color: Colors.amber, size: 20),
+                          Icon(Icons.notes, color: c.amberAccent, size: 20),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Загальні нотатки: ${session.notes}',
-                              style: TextStyle(fontSize: 13, color: Colors.amber.shade900),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: c.isDark ? const Color(0xFFFDE68A) : c.textPrimary,
+                              ),
                             ),
                           ),
                         ],
@@ -94,6 +104,7 @@ void showWorkoutDetailsSheet(BuildContext context, WorkoutSession session) {
           ),
         ],
       ),
-    ),
+    );
+    },
   );
 }

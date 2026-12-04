@@ -21,13 +21,16 @@ class SetRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
     final cubit = context.read<ActiveWorkoutCubit>();
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
       margin: const EdgeInsets.symmetric(vertical: 2),
       decoration: BoxDecoration(
-        color: workoutSet.isCompleted ? const Color(0xFFF0FDF4) : Colors.transparent,
+        color: workoutSet.isCompleted
+            ? c.completedRowBg
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
@@ -36,7 +39,7 @@ class SetRow extends StatelessWidget {
             width: 28,
             child: Text(
               '#${workoutSet.setNumber}',
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade700),
+              style: TextStyle(fontWeight: FontWeight.bold, color: c.textSecondary),
             ),
           ),
           Expanded(
@@ -47,13 +50,13 @@ class SetRow extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 2),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: c.elevatedBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(color: c.border),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Власна',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black54),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: c.textSecondary),
                     ),
                   )
                 : Container(
@@ -113,13 +116,13 @@ class SetRow extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
                   color: workoutSet.category == SetCategory.warmup
-                      ? Colors.orange.shade50
-                      : Colors.blue.shade50,
+                      ? c.amberAccent.withAlpha(c.isDark ? 30 : 22)
+                      : c.primaryAccent.withAlpha(c.isDark ? 30 : 18),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
                     color: workoutSet.category == SetCategory.warmup
-                        ? Colors.orange.shade300
-                        : Colors.blue.shade300,
+                        ? c.amberAccent.withAlpha(110)
+                        : c.primaryAccent.withAlpha(110),
                   ),
                 ),
                 alignment: Alignment.center,
@@ -129,8 +132,8 @@ class SetRow extends StatelessWidget {
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                     color: workoutSet.category == SetCategory.warmup
-                        ? Colors.orange.shade800
-                        : Colors.blue.shade800,
+                        ? c.amberAccent
+                        : c.primarySoft,
                   ),
                 ),
               ),
@@ -146,10 +149,12 @@ class SetRow extends StatelessWidget {
               child: Container(
                 height: 38,
                 decoration: BoxDecoration(
-                  color: workoutSet.isCompleted ? AppTheme.primaryColor : Colors.grey.shade100,
+                  color: workoutSet.isCompleted
+                      ? c.mintAccent
+                      : c.elevatedBg,
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: workoutSet.isCompleted ? AppTheme.primaryColor : Colors.grey.shade300,
+                    color: workoutSet.isCompleted ? c.mintAccent : c.border,
                   ),
                 ),
                 alignment: Alignment.center,
@@ -159,7 +164,7 @@ class SetRow extends StatelessWidget {
                     Icon(
                       workoutSet.isCompleted ? Icons.check_circle : Icons.timer_outlined,
                       size: 15,
-                      color: workoutSet.isCompleted ? Colors.white : Colors.black87,
+                      color: workoutSet.isCompleted ? Colors.white : c.textPrimary,
                     ),
                     const SizedBox(width: 3),
                     Text(
@@ -167,7 +172,7 @@ class SetRow extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
-                        color: workoutSet.isCompleted ? Colors.white : Colors.black87,
+                        color: workoutSet.isCompleted ? Colors.white : c.textPrimary,
                       ),
                     ),
                   ],

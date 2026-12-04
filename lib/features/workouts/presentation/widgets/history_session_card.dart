@@ -19,6 +19,7 @@ class HistorySessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
     final session = this.session;
     final Color typeColor;
     final String typeLabel;
@@ -26,7 +27,7 @@ class HistorySessionCard extends StatelessWidget {
 
     switch (session.type) {
       case WorkoutType.strength:
-        typeColor = AppTheme.primaryColor;
+        typeColor = c.primaryAccent;
         typeLabel = 'Силове';
         typeIcon = Icons.fitness_center;
         break;
@@ -61,7 +62,7 @@ class HistorySessionCard extends StatelessWidget {
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: typeColor.withAlpha(38),
+                          backgroundColor: typeColor.withAlpha(32),
                           child: Icon(typeIcon, size: 20, color: typeColor),
                         ),
                         const SizedBox(width: 12),
@@ -73,11 +74,15 @@ class HistorySessionCard extends StatelessWidget {
                                 session.title,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                  color: c.textPrimary,
+                                ),
                               ),
                               Text(
                                 DateFormatter.formatDate(session.date),
-                                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                style: TextStyle(color: c.textMuted, fontSize: 12),
                               ),
                             ],
                           ),
@@ -89,7 +94,7 @@ class HistorySessionCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
-                      color: typeColor.withAlpha(30),
+                      color: typeColor.withAlpha(28),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -104,13 +109,17 @@ class HistorySessionCard extends StatelessWidget {
                 Text(
                   'Вправ: ${session.exercises.length} • Загалом сетів: ${session.exercises.fold<int>(0, (sum, e) => sum + e.sets.length)}'
                   '${session.durationMinutes != null ? ' • ${session.durationMinutes} хв' : ''}',
-                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                  style: TextStyle(fontSize: 13, color: c.textSecondary),
                 ),
                 if (session.notes != null && session.notes!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     'Нотатки: ${session.notes}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontStyle: FontStyle.italic),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: c.textMuted,
+                      fontStyle: FontStyle.italic,
+                    ),
                   ),
                 ],
                 const SizedBox(height: 6),
@@ -119,10 +128,11 @@ class HistorySessionCard extends StatelessWidget {
                   runSpacing: 4,
                   children: session.exercises.map((e) {
                     return Chip(
-                      label: Text(e.name, style: const TextStyle(fontSize: 11)),
+                      label: Text(e.name, style: TextStyle(fontSize: 11, color: c.textPrimary)),
                       padding: EdgeInsets.zero,
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: Colors.grey.shade100,
+                      backgroundColor: c.elevatedBg,
+                      side: BorderSide(color: c.border),
                     );
                   }).toList(),
                 ),
@@ -131,12 +141,12 @@ class HistorySessionCard extends StatelessWidget {
                   session.distanceInKm > 0
                       ? 'Дистанція: ${session.distanceInKm} км • Тривалість: ${session.durationMinutes} хв'
                       : 'Тривалість: ${session.durationMinutes} хв',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.textSecondary),
                 ),
               ] else if (session is StretchingWorkoutSession) ...[
                 Text(
                   'Зона м\'язів: ${session.targetMuscleGroup} • Тривалість: ${session.durationMinutes} хв',
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: c.textSecondary),
                 ),
               ],
               if (session.caloriesBurned != null ||
@@ -151,37 +161,37 @@ class HistorySessionCard extends StatelessWidget {
                     if (session.caloriesBurned != null)
                       _MetricChip(
                         icon: Icons.local_fire_department,
-                        iconColor: Colors.deepOrange,
-                        bgColor: Colors.deepOrange.shade50,
-                        borderColor: Colors.deepOrange.shade200,
-                        textColor: Colors.deepOrange.shade800,
+                        iconColor: c.orangeAccent,
+                        bgColor: c.orangeAccent.withAlpha(24),
+                        borderColor: c.orangeAccent.withAlpha(80),
+                        textColor: c.isDark ? const Color(0xFFFDBA74) : c.orangeAccent,
                         label: '${session.caloriesBurned} ккал',
                       ),
                     if (session.avgHeartRate != null)
                       _MetricChip(
                         icon: Icons.favorite,
-                        iconColor: Colors.red,
-                        bgColor: Colors.red.shade50,
-                        borderColor: Colors.red.shade200,
-                        textColor: Colors.red.shade800,
+                        iconColor: c.pinkAccent,
+                        bgColor: c.pinkAccent.withAlpha(24),
+                        borderColor: c.pinkAccent.withAlpha(80),
+                        textColor: c.isDark ? const Color(0xFFF9A8D4) : c.pinkAccent,
                         label: '${session.avgHeartRate} bpm',
                       ),
                     if (session.trainingLoadIndex != null)
                       _MetricChip(
                         icon: Icons.bolt,
-                        iconColor: Colors.indigo,
-                        bgColor: Colors.indigo.shade50,
-                        borderColor: Colors.indigo.shade200,
-                        textColor: Colors.indigo.shade800,
+                        iconColor: c.primarySoft,
+                        bgColor: c.primaryAccent.withAlpha(26),
+                        borderColor: c.primaryAccent.withAlpha(90),
+                        textColor: c.primarySoft,
                         label: 'Навант.: ${session.trainingLoadIndex!.toStringAsFixed(1)}/10 (${session.trainingLoadLabel})',
                       ),
                     if (session.notes != null && session.notes!.contains('годинника'))
                       _MetricChip(
                         icon: Icons.watch,
-                        iconColor: Colors.blueGrey,
-                        bgColor: Colors.blueGrey.shade50,
-                        borderColor: Colors.blueGrey.shade200,
-                        textColor: Colors.blueGrey,
+                        iconColor: c.mintAccent,
+                        bgColor: c.mintAccent.withAlpha(24),
+                        borderColor: c.mintAccent.withAlpha(80),
+                        textColor: c.mintAccent,
                         label: 'з годинника ⌚',
                       ),
                   ],

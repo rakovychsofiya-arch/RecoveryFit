@@ -35,12 +35,14 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => Container(
+    builder: (ctx) {
+      final c = AppTheme.of(ctx);
+      return Container(
       height: MediaQuery.of(ctx).size.height * 0.65,
       padding: const EdgeInsets.all(20),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: c.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,12 +53,16 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.history, color: AppTheme.primaryColor),
+                    Icon(Icons.history, color: c.primaryAccent),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         exerciseName,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: c.textPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -69,9 +75,9 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
               ),
             ],
           ),
-          const Text(
+          Text(
             'Історія попередніх тренувань та робочих ваг',
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 12, color: c.textSecondary),
           ),
           const Divider(height: 20),
           Expanded(
@@ -80,7 +86,7 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.info_outline, size: 48, color: Colors.grey.shade400),
+                        Icon(Icons.info_outline, size: 48, color: c.textMuted),
                         const SizedBox(height: 12),
                         const Text(
                           'Попередніх записів не знайдено',
@@ -90,7 +96,7 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
                         Text(
                           'Це ваше перше тренування з цією вправою. Завершіть його, і робочі ваги збережуться!',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          style: TextStyle(fontSize: 12, color: c.textSecondary),
                         ),
                       ],
                     ),
@@ -106,7 +112,7 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
-                        color: Colors.grey.shade50,
+                        color: c.elevatedBg,
                         child: Padding(
                           padding: const EdgeInsets.all(12),
                           child: Column(
@@ -117,11 +123,14 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
                                 children: [
                                   Text(
                                     DateFormatter.formatDate(date),
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: c.primarySoft,
+                                    ),
                                   ),
                                   Text(
                                     equipmentLabel(eq),
-                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                                    style: TextStyle(fontSize: 11, color: c.textSecondary),
                                   ),
                                 ],
                               ),
@@ -129,7 +138,11 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
                                 const SizedBox(height: 4),
                                 Text(
                                   '💬 "$notes"',
-                                  style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.blueGrey.shade700),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontStyle: FontStyle.italic,
+                                    color: c.textSecondary,
+                                  ),
                                 ),
                               ],
                               const SizedBox(height: 8),
@@ -140,15 +153,19 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
                                   return Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
+                                      color: c.nestedBg,
                                       borderRadius: BorderRadius.circular(6),
-                                      border: Border.all(color: Colors.grey.shade300),
+                                      border: Border.all(color: c.border),
                                     ),
                                     child: Text(
                                       eq == EquipmentType.bodyweight
                                           ? '#${st.setNumber}: ${st.reps} повт.'
                                           : '#${st.setNumber}: ${st.weight.toStringAsFixed(1).replaceAll('.0', '')} кг × ${st.reps}',
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: c.textPrimary,
+                                      ),
                                     ),
                                   );
                                 }).toList(),
@@ -162,6 +179,7 @@ void showPastExercisePerformance(BuildContext context, String exerciseName) {
           ),
         ],
       ),
-    ),
+    );
+    },
   );
 }

@@ -20,6 +20,7 @@ class ExerciseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
     final cubit = context.read<ActiveWorkoutCubit>();
     final bool isBodyweight = exercise.equipment == EquipmentType.bodyweight;
 
@@ -76,12 +77,18 @@ class ExerciseCard extends StatelessWidget {
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   hintText: 'Нотатка до вправи (наприклад: було важко на 3 сеті)...',
-                  hintStyle: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-                  prefixIcon: const Icon(Icons.edit_note, size: 18, color: AppTheme.primaryColor),
+                  hintStyle: TextStyle(fontSize: 12, color: c.textMuted),
+                  prefixIcon: Icon(Icons.edit_note, size: 18, color: c.primaryAccent),
                   filled: true,
-                  fillColor: Colors.grey.shade50,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade200)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade200)),
+                  fillColor: c.elevatedBg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: BorderSide(color: c.border),
+                  ),
                 ),
                 style: const TextStyle(fontSize: 12),
                 onChanged: (val) => cubit.updateExerciseNotes(exerciseIndex, val),

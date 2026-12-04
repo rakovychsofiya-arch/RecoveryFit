@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/workout_session.dart';
 import 'history_metric_item.dart';
 
@@ -9,18 +10,23 @@ class StretchingDetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Card(
-      color: Colors.teal.shade50,
+      color: c.elevatedBg,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(Icons.self_improvement, color: Colors.teal),
-                SizedBox(width: 8),
-                Text('Параметри розтяжки', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                Icon(Icons.self_improvement, color: c.mintAccent),
+                const SizedBox(width: 8),
+                Text(
+                  'Параметри розтяжки',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: c.textPrimary),
+                ),
               ],
             ),
             const Divider(height: 20),

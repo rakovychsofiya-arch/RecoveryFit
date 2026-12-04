@@ -16,9 +16,11 @@ class HistoryExerciseDetailCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      color: Colors.grey.shade50,
+      color: c.elevatedBg,
       child: Padding(
         padding: const EdgeInsets.all(14.0),
         child: Column(
@@ -30,18 +32,26 @@ class HistoryExerciseDetailCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     '$index. ${exercise.name}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: c.textPrimary,
+                    ),
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppTheme.primaryColor.withAlpha(20),
+                    color: c.primaryAccent.withAlpha(30),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     equipmentLabel(exercise.equipment),
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: c.primarySoft,
+                    ),
                   ),
                 ),
               ],
@@ -51,12 +61,16 @@ class HistoryExerciseDetailCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.comment_outlined, size: 14, color: Colors.blueGrey),
+                  Icon(Icons.comment_outlined, size: 14, color: c.textSecondary),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       'Нотатка: "${exercise.notes}"',
-                      style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Colors.blueGrey),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: c.textSecondary,
+                      ),
                     ),
                   ),
                 ],
@@ -71,12 +85,12 @@ class HistoryExerciseDetailCard extends StatelessWidget {
                 3: FlexColumnWidth(),
               },
               children: [
-                const TableRow(
+                TableRow(
                   children: [
-                    Text('Сет', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.black54)),
-                    Text('Вага', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.black54)),
-                    Text('Повтор.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.black54)),
-                    Text('Тип', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Colors.black54)),
+                    Text('Сет', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: c.textMuted)),
+                    Text('Вага', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: c.textMuted)),
+                    Text('Повтор.', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: c.textMuted)),
+                    Text('Тип', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: c.textMuted)),
                   ],
                 ),
                 for (var set in exercise.sets)
@@ -105,7 +119,7 @@ class HistoryExerciseDetailCard extends StatelessWidget {
                           set.category == SetCategory.warmup ? 'Розминка' : 'Робочий',
                           style: TextStyle(
                             fontSize: 11,
-                            color: set.category == SetCategory.warmup ? Colors.orange.shade800 : Colors.black87,
+                            color: set.category == SetCategory.warmup ? c.amberAccent : c.textSecondary,
                             fontWeight: set.category == SetCategory.warmup ? FontWeight.bold : FontWeight.normal,
                           ),
                         ),

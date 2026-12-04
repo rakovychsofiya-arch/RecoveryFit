@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:uuid/uuid.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/exercise.dart';
 import '../../domain/entities/workout_enums.dart';
 import '../../domain/entities/workout_template.dart';
@@ -139,7 +140,7 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
                   child: Text(
                     'Список вправ порожній.\nНатисніть "+ Додати вправу", щоб обрати вправи з каталогу.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey.shade600),
+                    style: TextStyle(color: AppTheme.of(context).textSecondary),
                   ),
                 ),
               ),
@@ -154,6 +155,8 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
 
   Widget _buildExerciseCard(int index) {
     final tEx = _exercises[index];
+    final c = AppTheme.of(context);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -187,7 +190,7 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Підходів', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      Text('Підходів', style: TextStyle(fontSize: 12, color: c.textSecondary)),
                       const SizedBox(height: 4),
                       TextFormField(
                         initialValue: tEx.defaultSets.toString(),
@@ -212,7 +215,7 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Повторень', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                      Text('Повторень', style: TextStyle(fontSize: 12, color: c.textSecondary)),
                       const SizedBox(height: 4),
                       TextFormField(
                         initialValue: tEx.defaultReps.toString(),
@@ -239,7 +242,7 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
                     children: [
                       Text(
                         tEx.equipment == EquipmentType.bodyweight ? 'Вага' : 'Вага (кг)',
-                        style: const TextStyle(fontSize: 12, color: Colors.black54),
+                        style: TextStyle(fontSize: 12, color: c.textSecondary),
                       ),
                       const SizedBox(height: 4),
                       if (tEx.equipment == EquipmentType.bodyweight)
@@ -247,13 +250,13 @@ class _CreateTemplatePageState extends State<CreateTemplatePage> {
                           height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade100,
+                            color: c.elevatedBg,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.grey.shade300),
+                            border: Border.all(color: c.border),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Власна',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: c.textSecondary),
                           ),
                         )
                       else

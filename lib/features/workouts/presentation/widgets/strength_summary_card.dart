@@ -9,11 +9,12 @@ class StrengthSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
     final totalExercises = session.exercises.length;
     final totalSets = session.exercises.fold<int>(0, (sum, e) => sum + e.sets.length);
 
     return Card(
-      color: AppTheme.primaryColor.withAlpha(12),
+      color: c.elevatedBg,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Row(
@@ -23,61 +24,61 @@ class StrengthSummaryCard extends StatelessWidget {
               children: [
                 Text(
                   '$totalExercises',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c.primarySoft),
                 ),
                 const SizedBox(height: 4),
-                const Text('Вправ', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                Text('Вправ', style: TextStyle(fontSize: 12, color: c.textSecondary)),
               ],
             ),
-            Container(width: 1, height: 36, color: Colors.grey.shade300),
+            Container(width: 1, height: 36, color: c.border),
             Column(
               children: [
                 Text(
                   '$totalSets',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppTheme.primaryColor),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c.primarySoft),
                 ),
                 const SizedBox(height: 4),
-                const Text('Підходів', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                Text('Підходів', style: TextStyle(fontSize: 12, color: c.textSecondary)),
               ],
             ),
             if (session.caloriesBurned != null) ...[
-              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Container(width: 1, height: 36, color: c.border),
               Column(
                 children: [
                   Text(
                     '${session.caloriesBurned}',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade700),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c.orangeAccent),
                   ),
                   const SizedBox(height: 4),
-                  const Text('Ккал 🔥', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text('Ккал 🔥', style: TextStyle(fontSize: 12, color: c.textSecondary)),
                 ],
               ),
             ],
             if (session.avgHeartRate != null) ...[
-              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Container(width: 1, height: 36, color: c.border),
               Column(
                 children: [
                   Text(
                     '${session.avgHeartRate}',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.red.shade700),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c.pinkAccent),
                   ),
                   const SizedBox(height: 4),
-                  const Text('BPM ❤️', style: TextStyle(fontSize: 12, color: Colors.black54)),
+                  Text('BPM ❤️', style: TextStyle(fontSize: 12, color: c.textSecondary)),
                 ],
               ),
             ],
             if (session.trainingLoadIndex != null) ...[
-              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Container(width: 1, height: 36, color: c.border),
               Column(
                 children: [
                   Text(
                     session.trainingLoadIndex!.toStringAsFixed(1),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.indigo.shade700),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: c.mintAccent),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     '${session.trainingLoadLabel ?? "Навант."} ⚡',
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    style: TextStyle(fontSize: 11, color: c.textSecondary),
                   ),
                 ],
               ),

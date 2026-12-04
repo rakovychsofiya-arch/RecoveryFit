@@ -88,7 +88,7 @@ class ActiveStrengthWorkoutPage extends StatelessWidget {
               children: [
                 Text(
                   'Дата: ${DateFormatter.formatDate(session.date)} • ${session.exercises.length} вправ',
-                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                  style: TextStyle(color: AppTheme.of(context).textSecondary, fontSize: 13),
                 ),
                 const SizedBox(height: 12),
                 for (int i = 0; i < session.exercises.length; i++)

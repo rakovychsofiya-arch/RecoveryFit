@@ -72,12 +72,14 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Container(
       height: MediaQuery.of(context).size.height * 0.8,
       padding: const EdgeInsets.only(top: 16, left: 16, right: 16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: c.cardBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,10 +117,10 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                   child: FilterChip(
                     label: Text(cat),
                     selected: isSelected,
-                    selectedColor: AppTheme.primaryLight.withAlpha(50),
-                    checkmarkColor: AppTheme.primaryColor,
+                    selectedColor: c.primaryAccent.withAlpha(c.isDark ? 60 : 30),
+                    checkmarkColor: c.primarySoft,
                     labelStyle: TextStyle(
-                      color: isSelected ? AppTheme.primaryColor : Colors.black87,
+                      color: isSelected ? c.primarySoft : c.textSecondary,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                     ),
                     onSelected: (selected) {
@@ -164,7 +166,7 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                                       description,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(fontSize: 12, height: 1.3, color: Colors.grey.shade600),
+                                      style: TextStyle(fontSize: 12, height: 1.3, color: c.textSecondary),
                                     ),
                                   ),
                               ],

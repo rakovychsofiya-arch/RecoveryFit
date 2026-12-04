@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/theme_toggle_button.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../cubit/workout_history_cubit.dart';
 import '../cubit/workout_history_state.dart';
@@ -20,10 +21,13 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Історія тренувань'),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             icon: Icon(
               Icons.calendar_month,
@@ -63,7 +67,7 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
                       Text(
                         'Проведіть своє перше тренування або натисніть кнопку синхронізації вгорі для імпорту з годинника.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: TextStyle(color: c.textSecondary),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton.icon(
@@ -107,7 +111,7 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
                           const SizedBox(height: 12),
                           Text(
                             'На ${DateFormatter.formatDate(_selectedDateFilter!)} тренувань не знайдено.',
-                            style: TextStyle(color: Colors.grey.shade700, fontSize: 15),
+                            style: TextStyle(color: c.textSecondary, fontSize: 15),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),

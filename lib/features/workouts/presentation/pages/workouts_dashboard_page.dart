@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/theme_toggle_button.dart';
 import '../../domain/entities/workout_template.dart';
 import '../../domain/usecases/get_exercises_usecase.dart';
 import '../cubit/active_workout_cubit.dart';
@@ -28,9 +29,14 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Тренування'),
+        actions: const [
+          ThemeToggleButton(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -64,7 +70,7 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
                 child: _buildQuickStartButton(
                   title: 'Кардіо',
                   icon: Icons.directions_run,
-                  color: Colors.orange.shade700,
+                  color: const Color(0xFFF59E0B),
                   onTap: () => _showCardioDialog(context),
                 ),
               ),
@@ -73,7 +79,7 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
                 child: _buildQuickStartButton(
                   title: 'Розтяжка',
                   icon: Icons.self_improvement,
-                  color: Colors.teal.shade700,
+                  color: AppTheme.primaryLight,
                   onTap: () => _showStretchingDialog(context),
                 ),
               ),
@@ -134,7 +140,7 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
                           Text(
                             'Створіть свій спліт (наприклад: "День ніг" або "Груди/Спина") для швидкого старту тренування.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                            style: TextStyle(color: c.textSecondary, fontSize: 13),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
@@ -203,6 +209,8 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
   }
 
   Widget _buildTemplateCard(BuildContext context, WorkoutTemplate template) {
+    final c = AppTheme.of(context);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -230,13 +238,13 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
             if (template.notes != null && template.notes!.isNotEmpty) ...[
               Text(
                 template.notes!,
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                style: TextStyle(color: c.textSecondary, fontSize: 13),
               ),
               const SizedBox(height: 8),
             ],
             Text(
               'Вправ у плані: ${template.exercises.length}',
-              style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.w600, fontSize: 13),
+              style: TextStyle(color: c.primarySoft, fontWeight: FontWeight.w600, fontSize: 13),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -244,10 +252,14 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
               runSpacing: 4,
               children: template.exercises.map((e) {
                 return Chip(
-                  label: Text(e.exerciseName, style: const TextStyle(fontSize: 11)),
+                  label: Text(
+                    e.exerciseName,
+                    style: TextStyle(fontSize: 11, color: c.textPrimary),
+                  ),
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
-                  backgroundColor: Colors.grey.shade100,
+                  backgroundColor: c.elevatedBg,
+                  side: BorderSide(color: c.border),
                 );
               }).toList(),
             ),
