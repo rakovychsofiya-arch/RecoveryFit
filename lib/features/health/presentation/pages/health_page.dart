@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/theme_toggle_button.dart';
 import '../cubit/health_cubit.dart';
 import '../cubit/health_state.dart';
 import '../widgets/daily_activity_card.dart';
@@ -9,14 +10,19 @@ import '../widgets/health_source_banner.dart';
 import '../widgets/sleep_session_card.dart';
 
 class HealthPage extends StatelessWidget {
-  const HealthPage({super.key});
+  final VoidCallback? onOpenAnalytics;
+
+  const HealthPage({super.key, this.onOpenAnalytics});
 
   @override
   Widget build(BuildContext context) {
+    final c = AppTheme.of(context);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Показники здоров\'я'),
         actions: [
+          const ThemeToggleButton(),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Оновити дані',
@@ -33,11 +39,15 @@ class HealthPage extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.health_and_safety, size: 72, color: AppTheme.primaryColor),
+                  Icon(Icons.health_and_safety, size: 72, color: c.primaryAccent),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Дані Health Connect ще не завантажено',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: c.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
@@ -102,11 +112,13 @@ class HealthPage extends StatelessWidget {
                     steps: metric.stepsCount,
                     calories: metric.activeCalories,
                     selectedDate: selectedDate,
+                    weeklySteps: state.weeklySteps,
                   ),
                   const SizedBox(height: 16),
                   SleepSessionCard(
                     sessions: state.sleepSessions,
                     selectedDate: selectedDate,
+                    onOpenAnalytics: onOpenAnalytics,
                   ),
                   const SizedBox(height: 16),
                   const HealthSourceBanner(),

@@ -29,25 +29,21 @@ class HealthDateSelector extends StatelessWidget {
       dateLabel = DateFormatter.formatDate(selectedDate);
     }
 
+    final c = AppTheme.of(context);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: c.cardBg,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(8),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: c.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           IconButton(
-            icon: const Icon(Icons.chevron_left, color: AppTheme.primaryColor),
+            icon: Icon(Icons.chevron_left, color: c.primaryAccent),
             tooltip: 'Попередній день',
             onPressed: () {
               context.read<HealthCubit>().fetchHealthForDate(
@@ -62,11 +58,15 @@ class HealthDateSelector extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.calendar_today, size: 16, color: AppTheme.primaryColor),
+                  Icon(Icons.calendar_today, size: 16, color: c.primaryAccent),
                   const SizedBox(width: 8),
                   Text(
                     dateLabel,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                      color: c.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -78,7 +78,7 @@ class HealthDateSelector extends StatelessWidget {
               IconButton(
                 icon: Icon(
                   Icons.chevron_right,
-                  color: isToday ? Colors.grey.shade300 : AppTheme.primaryColor,
+                  color: isToday ? c.textMuted.withAlpha(90) : c.primaryAccent,
                 ),
                 tooltip: 'Наступний день',
                 onPressed: isToday
