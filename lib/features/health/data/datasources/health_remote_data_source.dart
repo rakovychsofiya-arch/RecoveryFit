@@ -2,10 +2,16 @@ import 'package:flutter/foundation.dart';
 import 'package:health/health.dart';
 import '../../domain/entities/health_metric.dart';
 import '../../domain/entities/sleep_session.dart';
+import '../../domain/entities/sleep_stage_segment.dart';
 
 abstract class HealthRemoteDataSource {
   Future<bool> requestPermissions();
   Future<HealthMetric> getDailyMetric(DateTime date);
+  Future<List<HealthMetric>> getWeeklySteps(DateTime endDate, {int days = 7});
+  Future<Map<DateTime, int>> getStepsByDayRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
   Future<List<SleepSession>> getSleepSessions(DateTime start, DateTime end);
   Future<Map<String, int>> getWorkoutMetricsInInterval(DateTime start, DateTime end);
   Future<List<Map<String, dynamic>>> getWorkoutSessionsInInterval(DateTime start, DateTime end);
@@ -25,6 +31,7 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
     HealthDataType.SLEEP_DEEP,
     HealthDataType.SLEEP_REM,
     HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_AWAKE,
     HealthDataType.HEART_RATE,
     HealthDataType.WORKOUT,
     HealthDataType.DISTANCE_DELTA,
@@ -85,6 +92,52 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
   }
 
   @override
+  Future<List<HealthMetric>> getWeeklySteps(DateTime endDate, {int days = 7}) async {
+    await health.configure();
+    final normalizedEnd = DateTime(endDate.year, endDate.month, endDate.day);
+    final futures = List<Future<HealthMetric>>.generate(days, (index) async {
+      final day = normalizedEnd.subtract(Duration(days: days - 1 - index));
+      final dayStart = DateTime(day.year, day.month, day.day);
+      final dayEnd = DateTime(day.year, day.month, day.day, 23, 59, 59);
+      try {
+        final steps = await health.getTotalStepsInInterval(dayStart, dayEnd) ?? 0;
+        return HealthMetric(date: dayStart, stepsCount: steps, activeCalories: 0);
+      } catch (_) {
+        return HealthMetric(date: dayStart, stepsCount: 0, activeCalories: 0);
+      }
+    });
+
+    return await Future.wait(futures);
+  }
+
+  @override
+  Future<Map<DateTime, int>> getStepsByDayRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    await health.configure();
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day);
+    if (end.isBefore(start)) return const {};
+
+    final totalDays = end.difference(start).inDays + 1;
+    final entries = await Future.wait(
+      List.generate(totalDays, (index) async {
+        final day = DateTime(start.year, start.month, start.day + index);
+        final dayEnd = DateTime(day.year, day.month, day.day, 23, 59, 59);
+        try {
+          final steps = await health.getTotalStepsInInterval(day, dayEnd) ?? 0;
+          return MapEntry(day, steps);
+        } catch (_) {
+          return MapEntry(day, 0);
+        }
+      }),
+    );
+
+    return Map<DateTime, int>.fromEntries(entries);
+  }
+
+  @override
   Future<List<SleepSession>> getSleepSessions(DateTime start, DateTime end) async {
     await health.configure();
 
@@ -93,6 +146,7 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
       HealthDataType.SLEEP_DEEP,
       HealthDataType.SLEEP_REM,
       HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_AWAKE,
     ];
 
     List<HealthDataPoint> rawData = [];
@@ -115,42 +169,21 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
     List<SleepSession> sessions = [];
 
     if (sessionPoints.isNotEmpty) {
-      // Якщо пристрій передає окремі SLEEP_SESSION блоки
       sessionPoints.sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
 
       for (var sPoint in sessionPoints) {
         final sStart = sPoint.dateFrom;
         final sEnd = sPoint.dateTo;
-        final sDuration = sEnd.difference(sStart);
 
-        Duration deep = Duration.zero;
-        Duration rem = Duration.zero;
-        Duration light = Duration.zero;
+        final matchedStages = stagePoints.where((stage) {
+          return !stage.dateFrom.isBefore(sStart.subtract(const Duration(minutes: 5))) &&
+              !stage.dateTo.isAfter(sEnd.add(const Duration(minutes: 5)));
+        }).toList();
 
-        // Прив'язуємо лише ті фази сну, які належать конкретно цій сесії
-        for (var stage in stagePoints) {
-          if (stage.dateFrom.isAfter(sStart.subtract(const Duration(minutes: 5))) &&
-              stage.dateTo.isBefore(sEnd.add(const Duration(minutes: 5)))) {
-            final dur = stage.dateTo.difference(stage.dateFrom);
-            if (stage.type == HealthDataType.SLEEP_DEEP) {
-              deep += dur;
-            } else if (stage.type == HealthDataType.SLEEP_REM) {
-              rem += dur;
-            } else if (stage.type == HealthDataType.SLEEP_LIGHT) {
-              light += dur;
-            }
-          }
-        }
-
-        sessions.add(SleepSession(
-          startTime: sStart,
-          endTime: sEnd,
-          totalDuration: sDuration,
-          deepSleep: deep,
-          remSleep: rem,
-          lightSleep: light > Duration.zero
-              ? light
-              : (sDuration - deep - rem > Duration.zero ? sDuration - deep - rem : Duration.zero),
+        sessions.add(_buildSleepSession(
+          start: sStart,
+          end: sEnd,
+          rawStages: matchedStages,
         ));
       }
     } else {
@@ -163,7 +196,6 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
           currentGroup.add(p);
         } else {
           final lastEnd = currentGroup.last.dateTo;
-          // Якщо розрив між фазами більше 60 хв — це вже інший сон (наприклад, денний)
           if (p.dateFrom.difference(lastEnd).inMinutes > 60) {
             sessions.add(_buildSessionFromStages(currentGroup));
             currentGroup = [p];
@@ -177,6 +209,11 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
       }
     }
 
+    if (sessions.isEmpty) return [];
+
+    // 2. Пакетно підтягуємо нічний пульс одним запитом за весь інтервал сну
+    sessions = await _attachNightHeartRate(sessions);
+
     // Сортуємо: найновіші сесії зверху
     sessions.sort((a, b) => b.endTime.compareTo(a.endTime));
     return sessions;
@@ -186,35 +223,135 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
     DateTime start = stages.first.dateFrom;
     DateTime end = stages.last.dateTo;
 
+    for (var s in stages) {
+      if (s.dateFrom.isBefore(start)) start = s.dateFrom;
+      if (s.dateTo.isAfter(end)) end = s.dateTo;
+    }
+
+    return _buildSleepSession(start: start, end: end, rawStages: stages);
+  }
+
+  SleepSession _buildSleepSession({
+    required DateTime start,
+    required DateTime end,
+    required List<HealthDataPoint> rawStages,
+  }) {
     Duration deep = Duration.zero;
     Duration rem = Duration.zero;
     Duration light = Duration.zero;
+    Duration awake = Duration.zero;
 
-    for (var s in stages) {
+    final List<SleepStageSegment> segments = [];
+    final sorted = List<HealthDataPoint>.from(rawStages)
+      ..sort((a, b) => a.dateFrom.compareTo(b.dateFrom));
+
+    for (var s in sorted) {
+      final stageType = _mapSleepStageType(s.type);
+      if (stageType == null) continue;
       final dur = s.dateTo.difference(s.dateFrom);
-      if (s.dateFrom.isBefore(start)) start = s.dateFrom;
-      if (s.dateTo.isAfter(end)) end = s.dateTo;
+      if (dur <= Duration.zero) continue;
 
-      if (s.type == HealthDataType.SLEEP_DEEP) {
-        deep += dur;
-      } else if (s.type == HealthDataType.SLEEP_REM) {
-        rem += dur;
-      } else if (s.type == HealthDataType.SLEEP_LIGHT) {
-        light += dur;
+      segments.add(SleepStageSegment(
+        startTime: s.dateFrom,
+        endTime: s.dateTo,
+        type: stageType,
+      ));
+
+      switch (stageType) {
+        case SleepStageType.deep:
+          deep += dur;
+          break;
+        case SleepStageType.rem:
+          rem += dur;
+          break;
+        case SleepStageType.light:
+          light += dur;
+          break;
+        case SleepStageType.awake:
+          awake += dur;
+          break;
       }
     }
 
     final total = end.difference(start);
+    final resolvedLight = light > Duration.zero
+        ? light
+        : (total - deep - rem - awake > Duration.zero
+            ? total - deep - rem - awake
+            : Duration.zero);
+
     return SleepSession(
       startTime: start,
       endTime: end,
       totalDuration: total,
       deepSleep: deep,
       remSleep: rem,
-      lightSleep: light > Duration.zero
-          ? light
-          : (total - deep - rem > Duration.zero ? total - deep - rem : Duration.zero),
+      lightSleep: resolvedLight,
+      awakeSleep: awake,
+      stages: segments,
     );
+  }
+
+  SleepStageType? _mapSleepStageType(HealthDataType type) {
+    switch (type) {
+      case HealthDataType.SLEEP_DEEP:
+        return SleepStageType.deep;
+      case HealthDataType.SLEEP_REM:
+        return SleepStageType.rem;
+      case HealthDataType.SLEEP_LIGHT:
+        return SleepStageType.light;
+      case HealthDataType.SLEEP_AWAKE:
+        return SleepStageType.awake;
+      default:
+        return null;
+    }
+  }
+
+  Future<List<SleepSession>> _attachNightHeartRate(List<SleepSession> sessions) async {
+    try {
+      DateTime minStart = sessions.first.startTime;
+      DateTime maxEnd = sessions.first.endTime;
+      for (var s in sessions) {
+        if (s.startTime.isBefore(minStart)) minStart = s.startTime;
+        if (s.endTime.isAfter(maxEnd)) maxEnd = s.endTime;
+      }
+
+      final hrPoints = await health.getHealthDataFromTypes(
+        types: [HealthDataType.HEART_RATE],
+        startTime: minStart,
+        endTime: maxEnd,
+      );
+
+      if (hrPoints.isEmpty) return sessions;
+
+      return sessions.map((session) {
+        double sum = 0;
+        int count = 0;
+        double? minBpm;
+
+        for (var p in hrPoints) {
+          if (p.dateFrom.isBefore(session.startTime) || p.dateTo.isAfter(session.endTime)) {
+            continue;
+          }
+          final val = p.value;
+          if (val is NumericHealthValue && val.numericValue > 25 && val.numericValue < 220) {
+            final bpm = val.numericValue.toDouble();
+            sum += bpm;
+            count++;
+            if (minBpm == null || bpm < minBpm) minBpm = bpm;
+          }
+        }
+
+        if (count == 0) return session;
+        return session.copyWith(
+          avgHeartRate: (sum / count).round(),
+          minHeartRate: minBpm?.round(),
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('Не вдалося зчитати нічний пульс: $e');
+      return sessions;
+    }
   }
 
   @override

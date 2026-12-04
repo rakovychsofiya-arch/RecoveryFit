@@ -14,6 +14,22 @@ class HealthRepositoryImpl implements HealthRepository {
   }
 
   @override
+  Future<List<HealthMetric>> getWeeklySteps(DateTime endDate, {int days = 7}) async {
+    return await remoteDataSource.getWeeklySteps(endDate, days: days);
+  }
+
+  @override
+  Future<Map<DateTime, int>> getStepsByDayRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  }) async {
+    return await remoteDataSource.getStepsByDayRange(
+      startDate: startDate,
+      endDate: endDate,
+    );
+  }
+
+  @override
   Future<List<SleepSession>> getSleepSessions({
     required DateTime startDate,
     required DateTime endDate,

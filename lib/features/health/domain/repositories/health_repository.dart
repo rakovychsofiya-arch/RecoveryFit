@@ -5,6 +5,15 @@ abstract class HealthRepository {
   /// Отримати метрики за конкретний день (кроки, добові калорії)
   Future<HealthMetric?> getDailyHealthMetric(DateTime date);
 
+  /// Отримати кроки по днях за тиждень (закінчуючи endDate)
+  Future<List<HealthMetric>> getWeeklySteps(DateTime endDate, {int days = 7});
+
+  /// Отримати мапу кроків по днях за довільний діапазон (для календаря відновлення)
+  Future<Map<DateTime, int>> getStepsByDayRange({
+    required DateTime startDate,
+    required DateTime endDate,
+  });
+
   /// Отримати сесії сну за обраний діапазон дат
   Future<List<SleepSession>> getSleepSessions({
     required DateTime startDate,

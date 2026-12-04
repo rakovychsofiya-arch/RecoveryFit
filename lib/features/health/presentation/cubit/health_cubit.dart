@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../domain/entities/health_metric.dart';
+import '../../domain/repositories/health_repository.dart';
 import '../../domain/usecases/get_daily_health_usecase.dart';
 import '../../domain/usecases/get_sleep_sessions_usecase.dart';
 import 'health_state.dart';
@@ -7,12 +8,14 @@ import 'health_state.dart';
 class HealthCubit extends Cubit<HealthState> {
   final GetDailyHealthUseCase getDailyHealthUseCase;
   final GetSleepSessionsUseCase getSleepSessionsUseCase;
+  final HealthRepository? healthRepository;
 
   DateTime _viewDate = DateTime.now();
 
   HealthCubit({
     required this.getDailyHealthUseCase,
     required this.getSleepSessionsUseCase,
+    this.healthRepository,
   }) : super(HealthInitial());
 
   Future<void> fetchTodayHealth() => fetchHealthForDate(DateTime.now());
@@ -40,8 +43,13 @@ class HealthCubit extends Cubit<HealthState> {
         endDate: sleepWindowEnd,
       );
 
+      final List<HealthMetric> weeklySteps = healthRepository != null
+          ? await healthRepository!.getWeeklySteps(date, days: 7)
+          : const [];
+
       emit(HealthLoaded(
         metric: metric,
+        weeklySteps: weeklySteps,
         sleepSessions: sleepSessions,
         selectedDate: date,
       ));

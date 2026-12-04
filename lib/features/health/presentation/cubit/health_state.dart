@@ -15,17 +15,19 @@ class HealthLoading extends HealthState {}
 
 class HealthLoaded extends HealthState {
   final HealthMetric metric;
+  final List<HealthMetric> weeklySteps;
   final List<SleepSession> sleepSessions;
   final DateTime selectedDate;
 
   const HealthLoaded({
     required this.metric,
+    this.weeklySteps = const [],
     required this.sleepSessions,
     required this.selectedDate,
   });
 
   @override
-  List<Object?> get props => [metric, sleepSessions, selectedDate];
+  List<Object?> get props => [metric, weeklySteps, sleepSessions, selectedDate];
 }
 
 class HealthError extends HealthState {
