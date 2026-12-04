@@ -24,12 +24,26 @@ class StretchingDetailsCard extends StatelessWidget {
               ],
             ),
             const Divider(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                HistoryMetricItem(value: session.targetMuscleGroup, label: 'Цільова група'),
-                HistoryMetricItem(value: '${session.durationMinutes} хв', label: 'Час'),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                spacing: 16,
+                runSpacing: 12,
+                alignment: WrapAlignment.spaceAround,
+                children: [
+                  HistoryMetricItem(value: session.targetMuscleGroup, label: 'Цільова група'),
+                  HistoryMetricItem(value: '${session.durationMinutes} хв', label: 'Час'),
+                  if (session.caloriesBurned != null)
+                    HistoryMetricItem(value: '${session.caloriesBurned} ккал', label: 'Калорії 🔥'),
+                  if (session.avgHeartRate != null)
+                    HistoryMetricItem(value: '${session.avgHeartRate} bpm', label: 'Пульс ❤️'),
+                  if (session.trainingLoadIndex != null)
+                    HistoryMetricItem(
+                      value: '${session.trainingLoadIndex!.toStringAsFixed(1)}/10',
+                      label: '${session.trainingLoadLabel ?? "Навантаженість"} ⚡',
+                    ),
+                ],
+              ),
             ),
           ],
         ),

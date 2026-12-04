@@ -229,6 +229,7 @@ class WorkoutLocalDataSourceImpl implements WorkoutLocalDataSource {
           id: sessionId,
           title: title,
           date: date,
+          durationMinutes: duration,
           caloriesBurned: calories,
           avgHeartRate: heartRate,
           notes: notes,
@@ -292,7 +293,7 @@ class WorkoutLocalDataSourceImpl implements WorkoutLocalDataSource {
       };
 
       if (session is StrengthWorkoutSession) {
-        sessionMap['duration_minutes'] = null;
+        sessionMap['duration_minutes'] = session.durationMinutes;
         sessionMap['distance_km'] = null;
         sessionMap['target_muscle_group'] = null;
       } else if (session is CardioWorkoutSession) {

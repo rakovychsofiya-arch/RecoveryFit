@@ -20,12 +20,14 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
   final List<HealthDataType> _types = [
     HealthDataType.STEPS,
     HealthDataType.ACTIVE_ENERGY_BURNED,
+    HealthDataType.TOTAL_CALORIES_BURNED,
     HealthDataType.SLEEP_SESSION,
     HealthDataType.SLEEP_DEEP,
     HealthDataType.SLEEP_REM,
     HealthDataType.SLEEP_LIGHT,
     HealthDataType.HEART_RATE,
     HealthDataType.WORKOUT,
+    HealthDataType.DISTANCE_DELTA,
   ];
 
   @override
@@ -33,6 +35,10 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
     try {
       await health.configure();
       final permissions = _types.map((e) => HealthDataAccess.READ).toList();
+      final alreadyGranted = await health.hasPermissions(_types, permissions: permissions);
+      if (alreadyGranted == true) {
+        return true;
+      }
       return await health.requestAuthorization(_types, permissions: permissions);
     } catch (e) {
       debugPrint('Помилка авторизації Health Connect: $e');
@@ -48,18 +54,23 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
 
     final steps = await health.getTotalStepsInInterval(startOfDay, endOfDay) ?? 0;
 
-    // Отримання спалених калорій
+    // Отримання спалених активних калорій через агрегацію Health Connect (як для кроків)
     double calories = 0.0;
     try {
-      final calorieData = await health.getHealthDataFromTypes(
-        types: [HealthDataType.ACTIVE_ENERGY_BURNED],
-        startTime: startOfDay,
-        endTime: endOfDay,
+      calories = await _getAggregatedSumInInterval(
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+        startOfDay,
+        endOfDay,
       );
-      for (var point in calorieData) {
-        final val = point.value;
-        if (val is NumericHealthValue) {
-          calories += val.numericValue.toDouble();
+
+      // Fallback для Mi Fitness: якщо активні калорії окремо не записані, підсумовуємо калорії тренувань за день
+      if (calories == 0.0) {
+        final workouts = await getWorkoutSessionsInInterval(startOfDay, endOfDay);
+        for (var w in workouts) {
+          final wCal = w['caloriesBurned'] as int?;
+          if (wCal != null && wCal > 0) {
+            calories += wCal.toDouble();
+          }
         }
       }
     } catch (e) {
@@ -209,11 +220,13 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
   @override
   Future<Map<String, int>> getWorkoutMetricsInInterval(DateTime start, DateTime end) async {
     await health.configure();
+    if (!end.isAfter(start)) return {};
+
     int? avgHeartRate;
     int? caloriesBurned;
 
     try {
-      // 1. Зчитування середнього пульсу за часове вікно
+      // 1. Зчитування середнього пульсу строго за часове вікно [start, end]
       final hrData = await health.getHealthDataFromTypes(
         types: [HealthDataType.HEART_RATE],
         startTime: start,
@@ -224,8 +237,9 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
         double totalHr = 0;
         int count = 0;
         for (var p in hrData) {
+          if (p.dateTo.isBefore(start) || p.dateFrom.isAfter(end)) continue;
           final val = p.value;
-          if (val is NumericHealthValue) {
+          if (val is NumericHealthValue && val.numericValue > 0) {
             totalHr += val.numericValue.toDouble();
             count++;
           }
@@ -239,24 +253,31 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
     }
 
     try {
-      // 2. Зчитування активних спалених калорій за інтервал
-      final calData = await health.getHealthDataFromTypes(
-        types: [HealthDataType.ACTIVE_ENERGY_BURNED],
-        startTime: start,
-        endTime: end,
+      // 2. Агреговане зчитування активних калорій через Health Connect за точним проміжком [start, end]
+      // (без дублювання перекритих точок, аналогічно до getTotalStepsInInterval)
+      double activeCal = await _getAggregatedSumInInterval(
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+        start,
+        end,
       );
 
-      if (calData.isNotEmpty) {
-        double totalCal = 0;
-        for (var p in calData) {
-          final val = p.value;
-          if (val is NumericHealthValue) {
-            totalCal += val.numericValue.toDouble();
-          }
+      double selectedCal = activeCal;
+
+      // Fallback для Mi Fitness: якщо ACTIVE_ENERGY_BURNED порожній або підозріло малий (наприклад, лише кроки телефону ~20 ккал),
+      // перевіряємо агрегований TOTAL_CALORIES_BURNED за інтервал
+      if (activeCal < 50) {
+        final totalCal = await _getAggregatedSumInInterval(
+          HealthDataType.TOTAL_CALORIES_BURNED,
+          start,
+          end,
+        );
+        if (totalCal > 0 && (activeCal <= 0 || activeCal < totalCal * 0.4)) {
+          selectedCal = totalCal;
         }
-        if (totalCal > 0) {
-          caloriesBurned = totalCal.round();
-        }
+      }
+
+      if (selectedCal > 0) {
+        caloriesBurned = selectedCal.round();
       }
     } catch (e) {
       debugPrint('Не вдалося зчитати калорії для інтервалу: $e');
@@ -270,6 +291,32 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
       result['caloriesBurned'] = caloriesBurned;
     }
     return result;
+  }
+
+  /// Отримує агреговану суму (калорій чи дистанції) в межах проміжку [start, end] через Health Connect
+  Future<double> _getAggregatedSumInInterval(
+    HealthDataType type,
+    DateTime start,
+    DateTime end,
+  ) async {
+    final seconds = end.difference(start).inSeconds;
+    if (seconds <= 0) return 0.0;
+
+    final intervalPoints = await health.getHealthIntervalDataFromTypes(
+      startDate: start,
+      endDate: end,
+      types: [type],
+      interval: seconds + 1,
+    );
+
+    double total = 0.0;
+    for (var point in intervalPoints) {
+      final val = point.value;
+      if (val is NumericHealthValue && val.numericValue > 0) {
+        total += val.numericValue.toDouble();
+      }
+    }
+    return total;
   }
 
   @override
@@ -289,8 +336,22 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
         if (val is WorkoutHealthValue) {
           final activityType = val.workoutActivityType;
           final durationMinutes = point.dateTo.difference(point.dateFrom).inMinutes;
-          final calories = val.totalEnergyBurned;
-          final distance = val.totalDistance != null ? (val.totalDistance! / 1000.0) : 0.0; // в км
+          int? calories = val.totalEnergyBurned;
+          double distance = val.totalDistance != null ? (val.totalDistance! / 1000.0) : 0.0; // в км
+
+          // Якщо дистанція 0, перевіряємо агреговану DISTANCE_DELTA за час тренування
+          if (distance <= 0.0) {
+            try {
+              final meters = await _getAggregatedSumInInterval(
+                HealthDataType.DISTANCE_DELTA,
+                point.dateFrom,
+                point.dateTo,
+              );
+              if (meters > 0) {
+                distance = (meters / 10.0).round() / 100.0; // округлення до 2 знаків у км
+              }
+            } catch (_) {}
+          }
 
           results.add({
             'activityType': activityType.name,
@@ -298,7 +359,7 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
             'endTime': point.dateTo,
             'durationMinutes': durationMinutes > 0 ? durationMinutes : 1,
             'caloriesBurned': calories,
-            'distanceKm': distance,
+            'distanceKm': double.parse(distance.toStringAsFixed(2)),
           });
         }
       }

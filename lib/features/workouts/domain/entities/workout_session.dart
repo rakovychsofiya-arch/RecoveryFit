@@ -22,11 +22,50 @@ sealed class WorkoutSession {
   });
 
   WorkoutType get type;
+
+  /// Фактична або зафіксована тривалість тренування (хв)
+  int? get sessionDurationMinutes;
+
+  /// Коефіцієнт навантаженості (1.0 - 10.0) на основі пульсу, калорій та тривалості
+  double? get trainingLoadIndex {
+    if (avgHeartRate == null && caloriesBurned == null) return null;
+
+    final int durationMin = sessionDurationMinutes ?? 60;
+    final double durHours = (durationMin / 60.0).clamp(0.25, 2.0);
+    final double durMultiplier = 0.65 + 0.35 * durHours;
+
+    final double? hrFactor = avgHeartRate != null
+        ? ((avgHeartRate! - 65) / 115.0).clamp(0.15, 1.15)
+        : null;
+    final double? calFactor = caloriesBurned != null
+        ? ((caloriesBurned! / durHours) / 450.0).clamp(0.15, 1.25)
+        : null;
+
+    final double intensity;
+    if (hrFactor != null && calFactor != null) {
+      intensity = hrFactor * 0.65 + calFactor * 0.35;
+    } else {
+      intensity = hrFactor ?? calFactor!;
+    }
+
+    final double raw = (intensity * durMultiplier * 10.0).clamp(1.0, 10.0);
+    return (raw * 10).round() / 10.0;
+  }
+
+  String? get trainingLoadLabel {
+    final index = trainingLoadIndex;
+    if (index == null) return null;
+    if (index < 3.5) return 'Легка';
+    if (index < 6.5) return 'Середня';
+    if (index < 8.5) return 'Висока';
+    return 'Максимальна';
+  }
 }
 
 // 1. Силове тренування
 class StrengthWorkoutSession extends WorkoutSession {
   final List<WorkoutExercise> exercises;
+  final int? durationMinutes;
 
   const StrengthWorkoutSession({
     required super.id,
@@ -36,11 +75,15 @@ class StrengthWorkoutSession extends WorkoutSession {
     super.caloriesBurned,
     super.avgHeartRate,
     super.notes,
+    this.durationMinutes,
     required this.exercises,
   });
 
   @override
   WorkoutType get type => WorkoutType.strength;
+
+  @override
+  int? get sessionDurationMinutes => durationMinutes;
 
   StrengthWorkoutSession copyWith({
     String? id,
@@ -50,6 +93,7 @@ class StrengthWorkoutSession extends WorkoutSession {
     int? caloriesBurned,
     int? avgHeartRate,
     String? notes,
+    int? durationMinutes,
     List<WorkoutExercise>? exercises,
   }) {
     return StrengthWorkoutSession(
@@ -60,6 +104,7 @@ class StrengthWorkoutSession extends WorkoutSession {
       caloriesBurned: caloriesBurned ?? this.caloriesBurned,
       avgHeartRate: avgHeartRate ?? this.avgHeartRate,
       notes: notes ?? this.notes,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
       exercises: exercises ?? this.exercises,
     );
   }
@@ -84,6 +129,9 @@ class CardioWorkoutSession extends WorkoutSession {
 
   @override
   WorkoutType get type => WorkoutType.cardio;
+
+  @override
+  int? get sessionDurationMinutes => durationMinutes;
 
   CardioWorkoutSession copyWith({
     String? id,
@@ -129,6 +177,9 @@ class StretchingWorkoutSession extends WorkoutSession {
 
   @override
   WorkoutType get type => WorkoutType.stretching;
+
+  @override
+  int? get sessionDurationMinutes => durationMinutes;
 
   StretchingWorkoutSession copyWith({
     String? id,

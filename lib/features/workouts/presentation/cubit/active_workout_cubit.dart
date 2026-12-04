@@ -9,6 +9,7 @@ import '../../domain/entities/workout_session.dart';
 import '../../domain/entities/workout_set.dart';
 import '../../domain/entities/workout_template.dart';
 import '../../domain/usecases/save_workout_usecase.dart';
+import '../../domain/usecases/sync_workouts_with_health_usecase.dart';
 import '../../../health/domain/repositories/health_repository.dart';
 import 'active_workout_state.dart';
 
@@ -404,15 +405,28 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
 
     try {
       var sessionToSave = state.session;
+      final now = DateTime.now();
 
-      // Спроба автоматично підтягнути середній пульс та калорії з годинника за час тренування
+      if (sessionToSave is StrengthWorkoutSession) {
+        final actualDuration = now.difference(sessionToSave.date).inMinutes.clamp(1, 600);
+        // Усі підходи, які користувач заніс у тренування, автоматично вважаються виконаними
+        final completedExercises = sessionToSave.exercises.map((ex) {
+          final completedSets = ex.sets.map((st) => st.copyWith(isCompleted: true)).toList();
+          return ex.copyWith(sets: completedSets);
+        }).toList();
+        sessionToSave = sessionToSave.copyWith(
+          durationMinutes: actualDuration,
+          exercises: completedExercises,
+        );
+      }
+
+      // Спроба автоматично підтягнути середній пульс та калорії з годинника за вікно тренування
       if (healthRepository != null) {
         try {
-          final now = DateTime.now();
-          final startTime = sessionToSave.date.subtract(const Duration(minutes: 35));
-          final metrics = await healthRepository!.getWorkoutMetricsInInterval(
-            startDate: startTime,
-            endDate: now,
+          final metrics = await WorkoutHealthMetricsResolver.fetchMetricsForAppWindow(
+            healthRepository: healthRepository!,
+            appStart: sessionToSave.date,
+            appEnd: now,
           );
 
           if (metrics.isNotEmpty) {
@@ -438,15 +452,6 @@ class ActiveWorkoutCubit extends Cubit<ActiveWorkoutState> {
         } catch (_) {
           // Якщо годинник ще не скинув дані — зберігаємо як є
         }
-      }
-
-      if (sessionToSave is StrengthWorkoutSession) {
-        // Усі підходи, які користувач заніс у тренування, автоматично вважаються виконаними
-        final completedExercises = sessionToSave.exercises.map((ex) {
-          final completedSets = ex.sets.map((st) => st.copyWith(isCompleted: true)).toList();
-          return ex.copyWith(sets: completedSets);
-        }).toList();
-        sessionToSave = sessionToSave.copyWith(exercises: completedExercises);
       }
 
       await saveWorkoutUseCase(sessionToSave);

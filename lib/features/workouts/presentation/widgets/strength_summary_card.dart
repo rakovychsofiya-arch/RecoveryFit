@@ -66,6 +66,22 @@ class StrengthSummaryCard extends StatelessWidget {
                 ],
               ),
             ],
+            if (session.trainingLoadIndex != null) ...[
+              Container(width: 1, height: 36, color: Colors.grey.shade300),
+              Column(
+                children: [
+                  Text(
+                    session.trainingLoadIndex!.toStringAsFixed(1),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.indigo.shade700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${session.trainingLoadLabel ?? "Навант."} ⚡',
+                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

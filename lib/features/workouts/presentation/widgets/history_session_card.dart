@@ -54,30 +54,38 @@ class HistorySessionCard extends StatelessWidget {
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 18,
-                        backgroundColor: typeColor.withAlpha(38),
-                        child: Icon(typeIcon, size: 20, color: typeColor),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            session.title,
-                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 18,
+                          backgroundColor: typeColor.withAlpha(38),
+                          child: Icon(typeIcon, size: 20, color: typeColor),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                session.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
+                              Text(
+                                DateFormatter.formatDate(session.date),
+                                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                              ),
+                            ],
                           ),
-                          Text(
-                            DateFormatter.formatDate(session.date),
-                            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
@@ -94,7 +102,8 @@ class HistorySessionCard extends StatelessWidget {
               const Divider(height: 20),
               if (session is StrengthWorkoutSession) ...[
                 Text(
-                  'Вправ: ${session.exercises.length} • Загалом сетів: ${session.exercises.fold<int>(0, (sum, e) => sum + e.sets.length)}',
+                  'Вправ: ${session.exercises.length} • Загалом сетів: ${session.exercises.fold<int>(0, (sum, e) => sum + e.sets.length)}'
+                  '${session.durationMinutes != null ? ' • ${session.durationMinutes} хв' : ''}',
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                 ),
                 if (session.notes != null && session.notes!.isNotEmpty) ...[
@@ -119,87 +128,61 @@ class HistorySessionCard extends StatelessWidget {
                 ),
               ] else if (session is CardioWorkoutSession) ...[
                 Text(
-                  'Дистанція: ${session.distanceInKm} км • Тривалість: ${session.durationMinutes} хв',
+                  session.distanceInKm > 0
+                      ? 'Дистанція: ${session.distanceInKm} км • Тривалість: ${session.durationMinutes} хв'
+                      : 'Тривалість: ${session.durationMinutes} хв',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                 ),
-                if (session.avgHeartRate != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'Середній пульс: ${session.avgHeartRate} bpm',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                ],
               ] else if (session is StretchingWorkoutSession) ...[
                 Text(
                   'Зона м\'язів: ${session.targetMuscleGroup} • Тривалість: ${session.durationMinutes} хв',
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                 ),
               ],
-              if (session.caloriesBurned != null || session.avgHeartRate != null || (session.notes != null && session.notes!.contains('годинника'))) ...[
+              if (session.caloriesBurned != null ||
+                  session.avgHeartRate != null ||
+                  session.trainingLoadIndex != null ||
+                  (session.notes != null && session.notes!.contains('годинника'))) ...[
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
                   runSpacing: 4,
                   children: [
                     if (session.caloriesBurned != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.deepOrange.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.deepOrange.shade200),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.local_fire_department, size: 14, color: Colors.deepOrange),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${session.caloriesBurned} ккал',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.deepOrange.shade800),
-                            ),
-                          ],
-                        ),
+                      _MetricChip(
+                        icon: Icons.local_fire_department,
+                        iconColor: Colors.deepOrange,
+                        bgColor: Colors.deepOrange.shade50,
+                        borderColor: Colors.deepOrange.shade200,
+                        textColor: Colors.deepOrange.shade800,
+                        label: '${session.caloriesBurned} ккал',
                       ),
                     if (session.avgHeartRate != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.red.shade200),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.favorite, size: 14, color: Colors.red),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${session.avgHeartRate} bpm',
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.red.shade800),
-                            ),
-                          ],
-                        ),
+                      _MetricChip(
+                        icon: Icons.favorite,
+                        iconColor: Colors.red,
+                        bgColor: Colors.red.shade50,
+                        borderColor: Colors.red.shade200,
+                        textColor: Colors.red.shade800,
+                        label: '${session.avgHeartRate} bpm',
+                      ),
+                    if (session.trainingLoadIndex != null)
+                      _MetricChip(
+                        icon: Icons.bolt,
+                        iconColor: Colors.indigo,
+                        bgColor: Colors.indigo.shade50,
+                        borderColor: Colors.indigo.shade200,
+                        textColor: Colors.indigo.shade800,
+                        label: 'Навант.: ${session.trainingLoadIndex!.toStringAsFixed(1)}/10 (${session.trainingLoadLabel})',
                       ),
                     if (session.notes != null && session.notes!.contains('годинника'))
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.blueGrey.shade50,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.blueGrey.shade200),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.watch, size: 13, color: Colors.blueGrey),
-                            SizedBox(width: 4),
-                            Text(
-                              'з годинника ⌚',
-                              style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.blueGrey),
-                            ),
-                          ],
-                        ),
+                      _MetricChip(
+                        icon: Icons.watch,
+                        iconColor: Colors.blueGrey,
+                        bgColor: Colors.blueGrey.shade50,
+                        borderColor: Colors.blueGrey.shade200,
+                        textColor: Colors.blueGrey,
+                        label: 'з годинника ⌚',
                       ),
                   ],
                 ),
@@ -227,6 +210,47 @@ class HistorySessionCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _MetricChip extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final Color bgColor;
+  final Color borderColor;
+  final Color textColor;
+  final String label;
+
+  const _MetricChip({
+    required this.icon,
+    required this.iconColor,
+    required this.bgColor,
+    required this.borderColor,
+    required this.textColor,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: textColor),
+          ),
+        ],
       ),
     );
   }
