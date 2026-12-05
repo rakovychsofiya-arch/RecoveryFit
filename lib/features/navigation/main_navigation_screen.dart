@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../analytics/presentation/pages/analytics_page.dart';
+import '../analytics/presentation/pages/sleep_analytics_page.dart';
 import '../health/presentation/pages/health_page.dart';
 import '../workouts/domain/usecases/get_exercises_usecase.dart';
 import '../workouts/presentation/pages/workout_history_page.dart';
@@ -29,9 +30,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       WorkoutsDashboardPage(getExercisesUseCase: widget.getExercisesUseCase),
       HealthPage(
         onOpenAnalytics: () {
-          setState(() {
-            _currentIndex = 2;
-          });
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const SleepAnalyticsPage()),
+          );
         },
       ),
       const AnalyticsPage(),

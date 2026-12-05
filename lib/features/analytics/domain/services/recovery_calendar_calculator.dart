@@ -7,7 +7,8 @@ import 'sleep_analytics_calculator.dart';
 
 class RecoveryCalendarCalculator {
   static const int defaultHighStepsThreshold = 8000;
-  static const int minHealthySleepMinutes = 390; // 6.5 год
+  static const int minNormalSleepMinutes = 420; // 7+ год
+  static const int minModerateSleepMinutes = 360; // 6–7 год
 
   static RecoveryCalendarMonth buildMonth({
     required DateTime month,
@@ -87,7 +88,7 @@ class RecoveryCalendarCalculator {
             )
           : null;
 
-      final sleepQuality = _classifySleep(nightAnalysis?.breakdown.totalScore, sleep?.asleepDuration);
+      final sleepQuality = _classifySleep(sleep?.asleepDuration);
       final steps = normalizedSteps[day] ?? 0;
       final dayWorkouts = workoutsByDay[day] ?? const [];
       final workoutTitles = dayWorkouts.map((w) => w.title).toList();
@@ -147,13 +148,13 @@ class RecoveryCalendarCalculator {
     );
   }
 
-  static SleepQualityLevel _classifySleep(int? score, Duration? asleepDuration) {
-    if (score == null || asleepDuration == null) return SleepQualityLevel.none;
+  static SleepQualityLevel _classifySleep(Duration? asleepDuration) {
+    if (asleepDuration == null) return SleepQualityLevel.none;
     final mins = asleepDuration.inMinutes;
-    if (score < 55 || mins < minHealthySleepMinutes) {
+    if (mins < minModerateSleepMinutes) {
       return SleepQualityLevel.poor;
     }
-    if (score >= 75) {
+    if (mins >= minNormalSleepMinutes) {
       return SleepQualityLevel.good;
     }
     return SleepQualityLevel.moderate;

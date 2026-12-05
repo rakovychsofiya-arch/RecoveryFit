@@ -88,8 +88,10 @@ void main() {
 
     await tester.pumpWidget(buildHarness(AppTheme.darkTheme));
     expect(find.text('Грудень 2026'), findsOneWidget);
-    expect(find.text('Добрий сон'), findsOneWidget);
-    expect(find.text('Недосип'), findsOneWidget);
+    expect(find.text('Нормальний 7+г'), findsOneWidget);
+    expect(find.text('Помірний 6-7г'), findsOneWidget);
+    expect(find.text('Недосип <6г'), findsOneWidget);
+    expect(find.text('Без даних сну'), findsOneWidget);
     expect(find.text('Тренування'), findsOneWidget);
     expect(find.text('Відпочинок'), findsOneWidget);
     expect(find.text('Якісний відпочинок'), findsOneWidget);

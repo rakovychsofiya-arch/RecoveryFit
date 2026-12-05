@@ -150,7 +150,7 @@ void main() {
       expect(result.overloadRiskDaysCount, 2);
     });
 
-    test('enforces step threshold (7999 vs 8000) and < 6.5h sleep deficit rule', () {
+    test('enforces step threshold (7999 vs 8000) and 6h / 7h sleep duration rules', () {
       final month = DateTime(2026, 12, 1);
       final now = DateTime(2026, 12, 5, 10, 0);
 
@@ -160,26 +160,36 @@ void main() {
         sleepSessions: [
           _night(wakeDay: DateTime(2026, 12, 1), asleepDuration: const Duration(hours: 8)),
           _night(wakeDay: DateTime(2026, 12, 2), asleepDuration: const Duration(hours: 8)),
-          // 6h 20m < 6.5h навіть з ідеальними фазами має бути poor
+          // 6h 20m -> в межах 6-7 год => moderate
           _night(
             wakeDay: DateTime(2026, 12, 3),
             asleepDuration: const Duration(hours: 6, minutes: 20),
             deepMinutes: 65,
             remMinutes: 85,
           ),
+          // 5h 50m -> < 6 год => poor
+          _night(
+            wakeDay: DateTime(2026, 12, 4),
+            asleepDuration: const Duration(hours: 5, minutes: 50),
+            deepMinutes: 55,
+            remMinutes: 75,
+          ),
         ],
         stepsByDay: {
           DateTime(2026, 12, 1): 7999,
           DateTime(2026, 12, 2): 8000,
           DateTime(2026, 12, 3): 4000,
+          DateTime(2026, 12, 4): 4000,
         },
         workouts: const [],
       );
 
       expect(result.days[0].activityKind, CalendarDayActivityKind.calmRest);
       expect(result.days[1].activityKind, CalendarDayActivityKind.activeSteps);
-      expect(result.days[2].sleepQuality, SleepQualityLevel.poor);
-      expect(result.days[2].activityKind, CalendarDayActivityKind.lowResource);
+      expect(result.days[2].sleepQuality, SleepQualityLevel.moderate);
+      expect(result.days[2].activityKind, CalendarDayActivityKind.calmRest);
+      expect(result.days[3].sleepQuality, SleepQualityLevel.poor);
+      expect(result.days[3].activityKind, CalendarDayActivityKind.lowResource);
     });
   });
 }

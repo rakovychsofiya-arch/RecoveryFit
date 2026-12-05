@@ -220,22 +220,27 @@ class RecoveryCalendarCard extends StatelessWidget {
       children: [
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 14,
+          spacing: 12,
           runSpacing: 6,
           children: [
             _LegendDotItem(
               color: c.isDark ? c.mintAccent : const Color(0xFF10B981),
-              label: 'Добрий сон',
+              label: 'Нормальний 7+г',
               textColor: c.textSecondary,
             ),
             _LegendDotItem(
               color: c.isDark ? c.amberAccent : const Color(0xFFF59E0B),
-              label: 'Помірний',
+              label: 'Помірний 6-7г',
               textColor: c.textSecondary,
             ),
             _LegendDotItem(
               color: c.isDark ? c.coralAlert : const Color(0xFFEF4444),
-              label: 'Недосип',
+              label: 'Недосип <6г',
+              textColor: c.textSecondary,
+            ),
+            _LegendDotItem(
+              color: c.primaryAccent,
+              label: 'Без даних сну',
               textColor: c.textSecondary,
             ),
           ],
