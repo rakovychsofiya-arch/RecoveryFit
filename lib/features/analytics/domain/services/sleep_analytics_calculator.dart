@@ -310,7 +310,7 @@ class SleepAnalyticsCalculator {
         insights: const [
           SleepInsight(
             title: 'Недостатньо даних про сон',
-            description: 'Спіть із годинником та перевірте синхронізацію в Health Connect за обраний період.',
+            description: 'Спіть із годинником та перевірте синхронізацію в Apple Health / Health Connect за обраний період.',
             severity: SleepInsightSeverity.warning,
           ),
         ],
@@ -364,6 +364,36 @@ class SleepAnalyticsCalculator {
         ? stagedNights.map((n) => n.breakdown.remPercent).reduce((a, b) => a + b) / stagedNights.length
         : null;
 
+    // 4. Соціальний джетлаг (зсув середини сну та часу засинання між буднями Пн-Пт та вихідними Сб-Нд)
+    final weekdayNights = analyzedNights
+        .where((n) => n.day.weekday >= DateTime.monday && n.day.weekday <= DateTime.friday)
+        .toList();
+    final weekendNights = analyzedNights
+        .where((n) => n.day.weekday == DateTime.saturday || n.day.weekday == DateTime.sunday)
+        .toList();
+
+    int? socialJetlagMinutes;
+    int? weekendBedtimeShiftMinutes;
+    if (weekdayNights.length >= 2 && weekendNights.isNotEmpty) {
+      double avgMidpoint(List<NightSleepAnalysis> list) {
+        final mids = list.map((n) {
+          final mid = n.session.startTime.add(
+            Duration(minutes: n.session.totalDuration.inMinutes ~/ 2),
+          );
+          return minutesFromMidnight(mid).toDouble();
+        }).toList();
+        return mids.reduce((a, b) => a + b) / mids.length;
+      }
+
+      double avgBed(List<NightSleepAnalysis> list) {
+        final beds = list.map((n) => minutesFromMidnight(n.session.startTime).toDouble()).toList();
+        return beds.reduce((a, b) => a + b) / beds.length;
+      }
+
+      socialJetlagMinutes = (avgMidpoint(weekendNights) - avgMidpoint(weekdayNights)).abs().round();
+      weekendBedtimeShiftMinutes = (avgBed(weekendNights) - avgBed(weekdayNights)).round();
+    }
+
     final insights = _buildPeriodInsights(
       period: period,
       nights: analyzedNights,
@@ -375,6 +405,8 @@ class SleepAnalyticsCalculator {
       avgRemPct: avgRemPct,
       periodAvgHr: periodAvgHr,
       baselineNightHr: baselineNightHr,
+      socialJetlagMinutes: socialJetlagMinutes,
+      weekendBedtimeShiftMinutes: weekendBedtimeShiftMinutes,
     );
 
     final summaryExplanation = _buildPeriodExplanation(
@@ -386,6 +418,7 @@ class SleepAnalyticsCalculator {
       hasAnyStages: stagedNights.isNotEmpty,
       avgDeepPct: avgDeepPct,
       avgRemPct: avgRemPct,
+      socialJetlagMinutes: socialJetlagMinutes,
     );
 
     return SleepPeriodAnalytics(
@@ -401,6 +434,8 @@ class SleepAnalyticsCalculator {
       periodAvgNightHr: periodAvgHr,
       avgDeepPercent: avgDeepPct,
       avgRemPercent: avgRemPct,
+      socialJetlagMinutes: socialJetlagMinutes,
+      weekendBedtimeShiftMinutes: weekendBedtimeShiftMinutes,
       insights: insights,
       summaryExplanation: summaryExplanation,
       methodologyDescription: methodologyNote,
@@ -418,6 +453,8 @@ class SleepAnalyticsCalculator {
     required double? avgRemPct,
     required double? periodAvgHr,
     required double? baselineNightHr,
+    required int? socialJetlagMinutes,
+    required int? weekendBedtimeShiftMinutes,
   }) {
     final List<SleepInsight> insights = [];
     final shortNights = nights.where((n) => n.session.asleepDuration.inMinutes < 420).length;
@@ -471,6 +508,31 @@ class SleepAnalyticsCalculator {
           title: 'Стабільний циркадний графік (SRI ${sri.round()}%)',
           description:
               'Відхилення часу засинання в межах ±${bedtimeStdDev.round()} хв — чудовий стабільний ритм для ЦНС і серця.',
+          severity: SleepInsightSeverity.good,
+        ));
+      }
+    }
+
+    // 3b. Соціальний джетлаг (будні vs вихідні — Тілль Рьоннеберг)
+    if (socialJetlagMinutes != null && weekendBedtimeShiftMinutes != null) {
+      if (socialJetlagMinutes >= 60 || weekendBedtimeShiftMinutes.abs() >= 60) {
+        final shiftMin = weekendBedtimeShiftMinutes.abs() >= 60
+            ? weekendBedtimeShiftMinutes.abs()
+            : socialJetlagMinutes;
+        final direction = weekendBedtimeShiftMinutes >= 0 ? 'пізніше' : 'раніше';
+        final formattedShift = _formatMinutesPhrase(shiftMin);
+        final timezones = (socialJetlagMinutes / 60.0).clamp(1.0, 6.0).toStringAsFixed(1);
+        insights.add(SleepInsight(
+          title: 'Соціальний джетлаг (${_formatMinutesPhrase(socialJetlagMinutes)})',
+          description:
+              'У вихідні ви лягаєте в середньому на $formattedShift $direction, ніж у будні (зсув середини сну ${_formatMinutesPhrase(socialJetlagMinutes)}). Це створює ефект перельоту через ~$timezones час. пояси, через що в понеділок–вівторок знижується концентрація та сила.',
+          severity: SleepInsightSeverity.alert,
+        ));
+      } else if (socialJetlagMinutes <= 35) {
+        insights.add(SleepInsight(
+          title: 'Низький соціальний джетлаг ($socialJetlagMinutes хв)',
+          description:
+              'Різниця середини сну між буднями та вихідними мінімальна — циркадний ритм стабільний протягом усього тижня.',
           severity: SleepInsightSeverity.good,
         ));
       }
@@ -540,6 +602,7 @@ class SleepAnalyticsCalculator {
     required bool hasAnyStages,
     required double? avgDeepPct,
     required double? avgRemPct,
+    required int? socialJetlagMinutes,
   }) {
     final parts = <String>[
       'За останні ${period.days} днів середня оцінка склала $avgScore/100 (${_ratingForScore(avgScore)}) при середній тривалості ${(avgMinutes / 60).toStringAsFixed(1)} год і засинанні близько ${formatMinutesFromMidnight(avgBedtimeMin)}.',
@@ -547,12 +610,24 @@ class SleepAnalyticsCalculator {
     if (sri != null) {
       parts.add('Регулярність сну (SRI): ${sri.round()}%.');
     }
+    if (socialJetlagMinutes != null) {
+      parts.add('Соціальний джетлаг (будні ↔ вихідні): ${_formatMinutesPhrase(socialJetlagMinutes)}.');
+    }
     if (hasAnyStages && avgDeepPct != null && avgRemPct != null) {
       parts.add('Середня частка глибокого сну — ${avgDeepPct.toStringAsFixed(0)}%, швидкого (REM) — ${avgRemPct.toStringAsFixed(0)}%.');
     } else {
       parts.add('Окремі ночі оцінено без деталізації фаз сну (за тривалістю, регулярністю та пульсом).');
     }
     return parts.join(' ');
+  }
+
+  static String _formatMinutesPhrase(int totalMinutes) {
+    final absMin = totalMinutes.abs();
+    final h = absMin ~/ 60;
+    final m = absMin % 60;
+    if (h == 0) return '$m хв';
+    if (m == 0) return '$h год';
+    return '$h год $m хв';
   }
 
   static String _ratingForScore(int score) {

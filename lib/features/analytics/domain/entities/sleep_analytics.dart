@@ -115,6 +115,8 @@ class SleepPeriodAnalytics {
   final double? periodAvgNightHr;
   final double? avgDeepPercent;
   final double? avgRemPercent;
+  final int? socialJetlagMinutes;
+  final int? weekendBedtimeShiftMinutes;
   final List<SleepInsight> insights;
   final String summaryExplanation;
   final String methodologyDescription;
@@ -132,6 +134,8 @@ class SleepPeriodAnalytics {
     this.periodAvgNightHr,
     this.avgDeepPercent,
     this.avgRemPercent,
+    this.socialJetlagMinutes,
+    this.weekendBedtimeShiftMinutes,
     required this.insights,
     required this.summaryExplanation,
     required this.methodologyDescription,

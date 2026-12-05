@@ -172,5 +172,49 @@ void main() {
       expect(grouped.length, 1);
       expect(grouped[DateTime(2026, 12, 5)]?.totalDuration, const Duration(hours: 7, minutes: 30));
     });
+
+    test('detects Social Jetlag when weekend sleep shifts ~1h45m later than weekdays', () {
+      // Субота 06.12.2026 (wakeUp у Сб = вихідний), будні Вт-Пт (01.12..04.12)
+      final now = DateTime(2026, 12, 6, 12, 0);
+      final sessions = [
+        // Будні: 23:00 -> 07:00
+        for (int d = 1; d <= 4; d++)
+          SleepSession(
+            startTime: DateTime(2026, 11, 30 + d - 1, 23, 0),
+            endTime: DateTime(2026, 12, d, 7, 0),
+            totalDuration: const Duration(hours: 8),
+            deepSleep: const Duration(minutes: 85),
+            remSleep: const Duration(minutes: 100),
+          ),
+        // Вихідний (Сб 05.12 + Нд 06.12): 00:45 -> 08:45 (+1 год 45 хв пізніше!)
+        SleepSession(
+          startTime: DateTime(2026, 12, 5, 0, 45),
+          endTime: DateTime(2026, 12, 5, 8, 45),
+          totalDuration: const Duration(hours: 8),
+          deepSleep: const Duration(minutes: 80),
+          remSleep: const Duration(minutes: 95),
+        ),
+        SleepSession(
+          startTime: DateTime(2026, 12, 6, 0, 45),
+          endTime: DateTime(2026, 12, 6, 8, 45),
+          totalDuration: const Duration(hours: 8),
+          deepSleep: const Duration(minutes: 80),
+          remSleep: const Duration(minutes: 95),
+        ),
+      ];
+
+      final analytics = SleepAnalyticsCalculator.analyzePeriod(
+        period: AnalyticsPeriod.week,
+        allSessionsIn30Days: sessions,
+        now: now,
+      );
+
+      expect(analytics.socialJetlagMinutes, 105);
+      expect(analytics.weekendBedtimeShiftMinutes, 105);
+      expect(
+        analytics.insights.any((i) => i.title.contains('Соціальний джетлаг')),
+        isTrue,
+      );
+    });
   });
 }

@@ -70,6 +70,33 @@ class SleepMethodologyCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
+              color: c.primaryAccent.withAlpha(c.isDark ? 22 : 16),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.primaryAccent.withAlpha(75)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Соціальний джетлаг (Social Jetlag) та циркадна стабільність',
+                  style: TextStyle(
+                    color: c.primarySoft,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Роботи з хронобіології (Тілль Рьоннеберг) та кембриджські дослідження описують соціальний джетлаг як різницю між серединою сну у будні та у вихідні. Зсув на 1.5–2 год у вихідні створює для нервової системи ефект перельоту через кілька часових поясів — через це на старті тижня падають концентрація, вибухова сила та якість відновлення.',
+                  style: TextStyle(color: c.textSecondary, fontSize: 12, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
               color: c.mintAccent.withAlpha(c.isDark ? 20 : 18),
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: c.mintAccent.withAlpha(70)),
