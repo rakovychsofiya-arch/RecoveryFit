@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_toggle_button.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../analytics/presentation/cubit/recovery_calendar_cubit.dart';
+import '../../domain/services/demo_workouts_builder.dart';
 import '../cubit/workout_history_cubit.dart';
 import '../cubit/workout_history_state.dart';
 import '../widgets/edit_workout_dialog.dart';
@@ -40,6 +42,66 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
             icon: const Icon(Icons.sync),
             tooltip: 'Синхронізувати з годинником',
             onPressed: () => _handleSync(context),
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert),
+            tooltip: 'Демо-дані для аналітики',
+            onSelected: (value) async {
+              if (value == 'seed_demo') {
+                final count = await context.read<WorkoutHistoryCubit>().seedDemoWorkouts();
+                if (!context.mounted) return;
+                context.read<RecoveryCalendarCubit>().refresh();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    backgroundColor: AppTheme.primaryColor,
+                    content: Text(
+                      'Додано $count демо-тренувань (каліброваних під ваші робочі ваги)!',
+                    ),
+                  ),
+                );
+              } else if (value == 'clear_demo') {
+                final removed = await context.read<WorkoutHistoryCubit>().clearDemoWorkouts();
+                if (!context.mounted) return;
+                context.read<RecoveryCalendarCubit>().refresh();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      removed > 0
+                          ? 'Видалено $removed демо-тренувань (ваші власні дані збережено).'
+                          : 'Демо-тренувань не знайдено.',
+                    ),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (ctx) {
+              final histState = context.read<WorkoutHistoryCubit>().state;
+              final hasDemo = histState is WorkoutHistoryLoaded &&
+                  histState.sessions.any((s) => DemoWorkoutsBuilder.isDemoId(s.id));
+              return [
+                const PopupMenuItem<String>(
+                  value: 'seed_demo',
+                  child: Row(
+                    children: [
+                      Icon(Icons.auto_graph_rounded, size: 18),
+                      SizedBox(width: 8),
+                      Text('Додати демо-тренування'),
+                    ],
+                  ),
+                ),
+                if (hasDemo)
+                  const PopupMenuItem<String>(
+                    value: 'clear_demo',
+                    child: Row(
+                      children: [
+                        Icon(Icons.cleaning_services_outlined, size: 18),
+                        SizedBox(width: 8),
+                        Text('Очистити демо-дані'),
+                      ],
+                    ),
+                  ),
+              ];
+            },
           ),
         ],
       ),
