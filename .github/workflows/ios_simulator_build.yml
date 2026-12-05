@@ -1,0 +1,40 @@
+name: Build iOS Simulator (.app)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios-simulator:
+    name: Build iOS Simulator App
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run unit tests
+        run: flutter test
+
+      - name: Build iOS Simulator (.app)
+        run: flutter build ios --simulator --no-codesign
+
+      - name: Package Runner.app for Appetize.io
+        run: |
+          cd build/ios/iphonesimulator
+          zip -r ../../../RecoveryFit-iOS-Simulator.zip Runner.app
+
+      - name: Upload iOS Simulator artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RecoveryFit-iOS-Simulator
+          path: RecoveryFit-iOS-Simulator.zip
+          retention-days: 30
