@@ -23,19 +23,35 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
   HealthRemoteDataSourceImpl({Health? healthInstance})
       : health = healthInstance ?? Health();
 
-  final List<HealthDataType> _types = [
-    HealthDataType.STEPS,
-    HealthDataType.ACTIVE_ENERGY_BURNED,
-    HealthDataType.TOTAL_CALORIES_BURNED,
-    HealthDataType.SLEEP_SESSION,
-    HealthDataType.SLEEP_DEEP,
-    HealthDataType.SLEEP_REM,
-    HealthDataType.SLEEP_LIGHT,
-    HealthDataType.SLEEP_AWAKE,
-    HealthDataType.HEART_RATE,
-    HealthDataType.WORKOUT,
-    HealthDataType.DISTANCE_DELTA,
-  ];
+  List<HealthDataType> get _types {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return const [
+        HealthDataType.STEPS,
+        HealthDataType.ACTIVE_ENERGY_BURNED,
+        HealthDataType.SLEEP_SESSION,
+        HealthDataType.SLEEP_DEEP,
+        HealthDataType.SLEEP_REM,
+        HealthDataType.SLEEP_LIGHT,
+        HealthDataType.SLEEP_AWAKE,
+        HealthDataType.HEART_RATE,
+        HealthDataType.WORKOUT,
+        HealthDataType.DISTANCE_WALKING_RUNNING,
+      ];
+    }
+    return const [
+      HealthDataType.STEPS,
+      HealthDataType.ACTIVE_ENERGY_BURNED,
+      HealthDataType.TOTAL_CALORIES_BURNED,
+      HealthDataType.SLEEP_SESSION,
+      HealthDataType.SLEEP_DEEP,
+      HealthDataType.SLEEP_REM,
+      HealthDataType.SLEEP_LIGHT,
+      HealthDataType.SLEEP_AWAKE,
+      HealthDataType.HEART_RATE,
+      HealthDataType.WORKOUT,
+      HealthDataType.DISTANCE_DELTA,
+    ];
+  }
 
   @override
   Future<bool> requestPermissions() async {
@@ -400,9 +416,9 @@ class HealthRemoteDataSourceImpl implements HealthRemoteDataSource {
 
       double selectedCal = activeCal;
 
-      // Fallback для Mi Fitness: якщо ACTIVE_ENERGY_BURNED порожній або підозріло малий (наприклад, лише кроки телефону ~20 ккал),
-      // перевіряємо агрегований TOTAL_CALORIES_BURNED за інтервал
-      if (activeCal < 50) {
+      // Fallback для Mi Fitness на Android: якщо ACTIVE_ENERGY_BURNED порожній або підозріло малий,
+      // перевіряємо агрегований TOTAL_CALORIES_BURNED за інтервал (на iOS HealthKit цей тип не використовується)
+      if (defaultTargetPlatform != TargetPlatform.iOS && activeCal < 50) {
         final totalCal = await _getAggregatedSumInInterval(
           HealthDataType.TOTAL_CALORIES_BURNED,
           start,

@@ -47,14 +47,25 @@ class HealthCubit extends Cubit<HealthState> {
           ? await healthRepository!.getWeeklySteps(date, days: 7)
           : const [];
 
+      final bool isDemo = healthRepository != null
+          ? await healthRepository!.isDemoHealthEnabled()
+          : false;
+
       emit(HealthLoaded(
         metric: metric,
         weeklySteps: weeklySteps,
         sleepSessions: sleepSessions,
         selectedDate: date,
+        isDemoMode: isDemo,
       ));
     } catch (e) {
       emit(HealthError('Не вдалося завантажити дані: $e'));
     }
+  }
+
+  Future<void> toggleDemoMode(bool enabled) async {
+    if (healthRepository == null) return;
+    await healthRepository!.setDemoHealthEnabled(enabled);
+    await fetchHealthForDate(_viewDate);
   }
 }

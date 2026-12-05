@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_toggle_button.dart';
+import '../../../analytics/presentation/cubit/analytics_cubit.dart';
+import '../../../analytics/presentation/cubit/recovery_calendar_cubit.dart';
 import '../cubit/health_cubit.dart';
 import '../cubit/health_state.dart';
 import '../widgets/daily_activity_card.dart';
@@ -30,11 +33,58 @@ class HealthPage extends StatelessWidget {
               context.read<HealthCubit>().refresh();
             },
           ),
+          BlocBuilder<HealthCubit, HealthState>(
+            builder: (context, state) {
+              final bool isDemo = state is HealthLoaded && state.isDemoMode;
+              return PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert),
+                tooltip: 'Джерело даних здоров\'я',
+                onSelected: (value) async {
+                  final nextDemo = value == 'enable_demo';
+                  await context.read<HealthCubit>().toggleDemoMode(nextDemo);
+                  if (!context.mounted) return;
+                  context.read<AnalyticsCubit>().loadAnalytics(forceRefresh: true);
+                  context.read<RecoveryCalendarCubit>().refresh();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: AppTheme.primaryColor,
+                      content: Text(
+                        nextDemo
+                            ? 'Увімкнено демо-дані сну, кроків та нічного пульсу.'
+                            : 'Повернуто реальне джерело (${defaultTargetPlatform == TargetPlatform.iOS ? 'Apple Health' : 'Health Connect'}).',
+                      ),
+                    ),
+                  );
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem<String>(
+                    value: isDemo ? 'disable_demo' : 'enable_demo',
+                    child: Row(
+                      children: [
+                        Icon(
+                          isDemo ? Icons.sensors_rounded : Icons.science_outlined,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          isDemo
+                              ? 'Вимкнути демо-дані здоров\'я'
+                              : 'Демо-дані сну та кроків',
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ],
       ),
       body: BlocBuilder<HealthCubit, HealthState>(
         builder: (context, state) {
           if (state is HealthInitial) {
+            final sourceLabel =
+                defaultTargetPlatform == TargetPlatform.iOS ? 'Apple Health' : 'Health Connect';
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -42,7 +92,7 @@ class HealthPage extends StatelessWidget {
                   Icon(Icons.health_and_safety, size: 72, color: c.primaryAccent),
                   const SizedBox(height: 16),
                   Text(
-                    'Дані Health Connect ще не завантажено',
+                    'Дані $sourceLabel ще не завантажено',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -121,7 +171,7 @@ class HealthPage extends StatelessWidget {
                     onOpenAnalytics: onOpenAnalytics,
                   ),
                   const SizedBox(height: 16),
-                  const HealthSourceBanner(),
+                  HealthSourceBanner(isDemoMode: state.isDemoMode),
                 ],
               ),
             );

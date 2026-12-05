@@ -10,7 +10,9 @@ import '../cubit/recovery_calendar_state.dart';
 import '../widgets/analytics_hub_button.dart';
 import '../widgets/recovery_calendar_card.dart';
 import 'exercise_progress_page.dart';
+import 'muscle_balance_page.dart';
 import 'sleep_analytics_page.dart';
+import 'workout_efficiency_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
@@ -129,12 +131,42 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               // Модуль силового прогресу: ПРОГРЕС У ВПРАВАХ >
               AnalyticsHubButton(
                 title: 'ПРОГРЕС У ВПРАВАХ',
-                subtitle: '1ПМ за формулою Еплі, тоннаж, повторення та інсайти відновлення',
+                subtitle: 'Робоча вага, повторення, можливий максимум (1ПМ) та підказки',
                 icon: Icons.show_chart_rounded,
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const ExerciseProgressPage()),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 14),
+
+              // Модуль поєднання тоннажу + пульсу з годинника: НАВАНТАЖЕННЯ І ПУЛЬС >
+              AnalyticsHubButton(
+                title: 'НАВАНТАЖЕННЯ І ПУЛЬС',
+                subtitle: 'Тоннаж, Efficiency Factor (EF) з годинника: Ноги / Верх / Змішані',
+                icon: Icons.favorite_rounded,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const WorkoutEfficiencyPage()),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 14),
+
+              // Модуль м'язового балансу: БАЛАНС М'ЯЗІВ >
+              AnalyticsHubButton(
+                title: 'БАЛАНС М\'ЯЗІВ',
+                subtitle: 'Павутинка навантаження по групах м\'язів та виявлення дисбалансів',
+                icon: Icons.radar_rounded,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MuscleBalancePage()),
                   );
                 },
               ),

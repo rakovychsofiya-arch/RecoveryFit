@@ -34,4 +34,8 @@ abstract class HealthRepository {
     required DateTime startDate,
     required DateTime endDate,
   });
+
+  /// Перевірити/перемкнути демо-режим даних здоров'я (для iOS Simulator / перегляду без годинника)
+  Future<bool> isDemoHealthEnabled();
+  Future<void> setDemoHealthEnabled(bool enabled);
 }

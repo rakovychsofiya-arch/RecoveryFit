@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>My Android App</string>
+	<string>RecoveryFit</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,11 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>my_android_app</string>
+	<string>RecoveryFit</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Додаток RecoveryFit зчитує дані про кроки, активні калорії, пульс, сон і тренування з Apple Health для аналітики відновлення та прогресу.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Додаток RecoveryFit використовує доступ до Apple Health для коректної роботи модулів моніторингу здоров'я.</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
