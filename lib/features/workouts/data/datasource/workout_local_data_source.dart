@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 import '../../../../core/database/database_helper.dart';
 import '../../domain/entities/exercise.dart';
+import '../../domain/entities/muscle_taxonomy.dart';
 import '../../domain/entities/workout_enums.dart';
 import '../../domain/entities/workout_exercise.dart';
 import '../../domain/entities/workout_session.dart';
@@ -54,6 +55,8 @@ class WorkoutLocalDataSourceImpl implements WorkoutLocalDataSource {
         category: m['category'] as String,
         equipment: equipment,
         description: m['description'] as String?,
+        primaryMuscles: MuscleTaxonomy.decodeList(m['primary_muscles']),
+        secondaryMuscles: MuscleTaxonomy.decodeList(m['secondary_muscles']),
       );
     }).toList();
   }

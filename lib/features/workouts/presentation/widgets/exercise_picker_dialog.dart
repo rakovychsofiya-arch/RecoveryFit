@@ -56,9 +56,13 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
       _filteredExercises = _allExercises.where((ex) {
         final matchesCategory = _selectedCategory == 'Всі' || ex.category == _selectedCategory;
         final description = ex.description?.toLowerCase() ?? '';
+        final primaryLabels = ex.primaryMuscleLabels.join(' ').toLowerCase();
+        final secondaryLabels = ex.secondaryMuscleLabels.join(' ').toLowerCase();
         final matchesQuery = query.isEmpty ||
             ex.name.toLowerCase().contains(query) ||
-            description.contains(query);
+            description.contains(query) ||
+            primaryLabels.contains(query) ||
+            secondaryLabels.contains(query);
         return matchesCategory && matchesQuery;
       }).toList();
     });
@@ -101,7 +105,7 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
           TextField(
             controller: _searchController,
             decoration: const InputDecoration(
-              hintText: 'Пошук за назвою або описом...',
+              hintText: 'Пошук за назвою або м\'язами (напр. сідниці)...',
               prefixIcon: Icon(Icons.search),
               contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             ),
@@ -147,18 +151,36 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                           final ex = _filteredExercises[index];
                           final description = ex.description?.trim();
                           final hasDescription = description != null && description.isNotEmpty;
+                          final primaryText = ex.primaryMuscleLabels.join(', ');
+                          final secondaryText = ex.secondaryMuscleLabels.join(', ');
                           return ListTile(
-                            isThreeLine: hasDescription,
+                            isThreeLine: hasDescription || primaryText.isNotEmpty,
                             contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                             leading: CircleAvatar(
-                              backgroundColor: AppTheme.primaryColor.withAlpha(25),
-                              child: const Icon(Icons.fitness_center, color: AppTheme.primaryColor),
+                              backgroundColor: c.primaryAccent.withAlpha(25),
+                              child: Icon(Icons.fitness_center, color: c.primaryAccent),
                             ),
                             title: Text(ex.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                             subtitle: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('${ex.category} • ${equipmentLabel(ex.equipment)}'),
+                                if (primaryText.isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      secondaryText.isNotEmpty
+                                          ? 'Основні: $primaryText · Додатк.: $secondaryText'
+                                          : 'Основні: $primaryText',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                        color: c.primarySoft,
+                                      ),
+                                    ),
+                                  ),
                                 if (hasDescription)
                                   Padding(
                                     padding: const EdgeInsets.only(top: 2),
@@ -171,7 +193,7 @@ class _ExercisePickerDialogState extends State<ExercisePickerDialog> {
                                   ),
                               ],
                             ),
-                            trailing: const Icon(Icons.add_circle_outline, color: AppTheme.primaryColor),
+                            trailing: Icon(Icons.add_circle_outline, color: c.primaryAccent),
                             onTap: () {
                               Navigator.pop(context, ex);
                             },

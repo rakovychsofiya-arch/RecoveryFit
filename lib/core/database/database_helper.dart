@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
+import '../../features/workouts/domain/entities/muscle_taxonomy.dart';
+import 'default_exercises_data.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
@@ -33,9 +35,25 @@ class DatabaseHelper {
             value TEXT NOT NULL
           )
         ''');
+        await _ensureExerciseMuscleColumns(db);
         await _syncDefaultExercises(db);
       },
     );
+  }
+
+  Future<void> _ensureExerciseMuscleColumns(Database db) async {
+    final columns = await db.rawQuery('PRAGMA table_info(exercises)');
+    final colNames = columns.map((c) => c['name'] as String?).toSet();
+    if (!colNames.contains('primary_muscles')) {
+      await db.execute(
+        "ALTER TABLE exercises ADD COLUMN primary_muscles TEXT NOT NULL DEFAULT '[]'",
+      );
+    }
+    if (!colNames.contains('secondary_muscles')) {
+      await db.execute(
+        "ALTER TABLE exercises ADD COLUMN secondary_muscles TEXT NOT NULL DEFAULT '[]'",
+      );
+    }
   }
 
   Future<void> _createDB(Database db, int version) async {
@@ -46,7 +64,9 @@ class DatabaseHelper {
         name TEXT NOT NULL,
         category TEXT NOT NULL,
         equipment TEXT NOT NULL,
-        description TEXT
+        description TEXT,
+        primary_muscles TEXT NOT NULL DEFAULT '[]',
+        secondary_muscles TEXT NOT NULL DEFAULT '[]'
       )
     ''');
 
@@ -177,303 +197,49 @@ class DatabaseHelper {
     );
   }
 
-  static final List<Map<String, String>> defaultExercises = [
-    // 1. Низ: Сідниці, біцепс стегна, квадрицепс, привідні
-    {
-      'name': 'Присідання зі штангою',
-      'category': 'Ноги',
-      'equipment': 'barbell',
-      'desc': 'Базова багатосуглобова вправа: задіюються квадрицепси, сідниці та м\'язи-стабілізатори кору',
-    },
-    {
-      'name': 'Присідання в тренажері Сміта / Гак',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Базова вправа з фіксованою траєкторією: дозволяє акцентувати навантаження на квадрицепси та сідниці без осьового тиску',
-    },
-    {
-      'name': 'Присідання з гантеллю (Пліє / Кубкові)',
-      'category': 'Ноги',
-      'equipment': 'dumbbells',
-      'desc': 'Глибокий присід з гантеллю: задіюються сідничні м\'язи, квадрицепси та внутрішня поверхня стегна',
-    },
-    {
-      'name': 'Присід до п\'ят',
-      'category': 'Ноги',
-      'equipment': 'bodyweight',
-      'desc': 'Варіація присідань з акцентом на ізоляцію квадрицепса та розтягування біцепса стегна',
-    },
-    {
-      'name': 'Сідничний міст зі штангою',
-      'category': 'Ноги',
-      'equipment': 'barbell',
-      'desc': 'Базова вправа: максимальна ізоляція та пікове навантаження на великий сідничний м\'яз',
-    },
-    {
-      'name': 'Сідничний міст у тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольоване опрацювання сідниць у спеціальному тренажері з плавним опором',
-    },
-    {
-      'name': 'Румунська тяга зі штангою',
-      'category': 'Ноги',
-      'equipment': 'barbell',
-      'desc': 'Базова вправа: потужне розтягування та навантаження задньої поверхні стегна і сідниць',
-    },
-    {
-      'name': 'Румунська тяга з гантелями',
-      'category': 'Ноги',
-      'equipment': 'dumbbells',
-      'desc': 'Комфортна варіація румунської тяги: задіюються біцепс стегна та сідниці з природною траєкторією кистей',
-    },
-    {
-      'name': 'Румунська тяга на одній нозі',
-      'category': 'Ноги',
-      'equipment': 'dumbbells',
-      'desc': 'Однонога тяга з гантеллю: глибоке опрацювання сідниць, біцепса стегна та покращення балансу',
-    },
-    {
-      'name': 'Згинання ніг у тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольована вправа: прицільне навантаження на двоголовий м\'яз стегна (біцепс стегна)',
-    },
-    {
-      'name': 'Розгинання ніг у тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольована вправа: опрацювання чотириголового м\'яза стегна (квадрицепса)',
-    },
-    {
-      'name': 'Розведення ніг у тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольована вправа для середніх та малих сідничних м\'язів, формує круглу форму сідниць',
-    },
-    {
-      'name': 'Зведення ніг у тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольоване навантаження на привідні м\'язи внутрішньої частини стегна',
-    },
-    {
-      'name': 'Жим ногами в тренажері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Базова багатосуглобова вправа: розвиток квадрицепсів, біцепсів стегна та сідниць без перевантаження спини',
-    },
-    {
-      'name': 'Випади з гантелями',
-      'category': 'Ноги',
-      'equipment': 'dumbbells',
-      'desc': 'Багатосуглобова вправа: задіюються сідниці, квадрицепси та м\'язи-стабілізатори тазу',
-    },
-    {
-      'name': 'Відведення ноги назад у кросовері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольована вправа в кросовері з нижнього блоку: пікове скорочення великого сідничного м\'яза',
-    },
-    {
-      'name': 'Відведення ноги в сторону в кросовері',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізоляція середнього сідничного м\'яза для формування округлості та верхньої лінії стегна',
-    },
-    {
-      'name': 'Гіперекстензія',
-      'category': 'Ноги',
-      'equipment': 'bodyweight',
-      'desc': 'Базова вправа: зміцнення поперекових розгиначів спини, сідниць та підколінних сухожиль',
-    },
-    {
-      'name': 'Підйом на ікри',
-      'category': 'Ноги',
-      'equipment': 'machine',
-      'desc': 'Ізольоване навантаження на литкові та камбалоподібні м\'язи гомілки',
-    },
-
-    // 2. Верх: Спина та дельти (плечі)
-    {
-      'name': 'Підтягування на турніку',
-      'category': 'Спина',
-      'equipment': 'bodyweight',
-      'desc': 'Базова багатосуглобова вправа: задіюються найширші м\'язи спини, круглі м\'язи, плечі та біцепс',
-    },
-    {
-      'name': 'Тяга верхнього блоку до грудей',
-      'category': 'Спина',
-      'equipment': 'machine',
-      'desc': 'Базова вправа на тренажері: задіюються широкі м\'язи спини, плечі та біцепс, розширює силует спини',
-    },
-    {
-      'name': 'Тяга нижнього блоку до пояса',
-      'category': 'Спина',
-      'equipment': 'machine',
-      'desc': 'Базова горизонтальна тяга: опрацьовує товщину спини, найширші, ромбоподібні м\'язи та задню дельту',
-    },
-    {
-      'name': 'Тяга гантелі однією рукою в нахилі',
-      'category': 'Спина',
-      'equipment': 'dumbbells',
-      'desc': 'Базова одностороння тяга: глибока амплітуда для найширших м\'язів спини та трапецій',
-    },
-    {
-      'name': 'Пуловер у кросовері на спину',
-      'category': 'Спина',
-      'equipment': 'machine',
-      'desc': 'Ізольована тяга прямими руками: розтягування та пікове скорочення найширших м\'язів спини',
-    },
-    {
-      'name': 'Тяга штанги в нахилі',
-      'category': 'Спина',
-      'equipment': 'barbell',
-      'desc': 'Базова багатосуглобова вправа для формування маси та товщини м\'язів спини',
-    },
-    {
-      'name': 'Махи гантелями в сторони',
-      'category': 'Плечі',
-      'equipment': 'dumbbells',
-      'desc': 'Ізольована вправа для середньої дельти: візуально розширює плечі та створює спортивний силует',
-    },
-    {
-      'name': 'Махи гантелями перед собою',
-      'category': 'Плечі',
-      'equipment': 'dumbbells',
-      'desc': 'Ізольована вправа для переднього пучка дельтоподібного м\'яза',
-    },
-    {
-      'name': 'Жим гантелей вгору сидячи',
-      'category': 'Плечі',
-      'equipment': 'dumbbells',
-      'desc': 'Базова вправа над головою: комплексний розвиток передніх і середніх дельт та трицепса',
-    },
-    {
-      'name': 'Армійський жим стоячи',
-      'category': 'Плечі',
-      'equipment': 'barbell',
-      'desc': 'Класичний базовий жим над головою для сили та об\'єму дельт і верхнього плечового пояса',
-    },
-    {
-      'name': 'Зворотний метелик (задня дельта)',
-      'category': 'Плечі',
-      'equipment': 'machine',
-      'desc': 'Ізольована вправа у тренажері для заднього пучка дельт і ромбоподібних м\'язів',
-    },
-    {
-      'name': 'Тяга канату до лоба (Face Pull)',
-      'category': 'Плечі',
-      'equipment': 'machine',
-      'desc': 'Вправа в кросовері: опрацьовує задню дельту, ротатори плеча та покращує поставу',
-    },
-
-    // 3. Груди, руки (біцепс, трицепс) та Кор
-    {
-      'name': 'Жим штанги лежачи',
-      'category': 'Груди',
-      'equipment': 'barbell',
-      'desc': 'Базова вправа: задіюються великі грудні м\'язи, передні дельти та трицепс',
-    },
-    {
-      'name': 'Жим гантелей лежачи',
-      'category': 'Груди',
-      'equipment': 'dumbbells',
-      'desc': 'Базова вправа з гантелями: дозволяє глибше опустити вагу для максимального розтягування грудних',
-    },
-    {
-      'name': 'Жим гантелей на похилій лаві',
-      'category': 'Груди',
-      'equipment': 'dumbbells',
-      'desc': 'Базова вправа під кутом: акцент на верхню частину грудних м\'язів та передню дельту',
-    },
-    {
-      'name': 'Метелик на груди (Pec-Deck)',
-      'category': 'Груди',
-      'equipment': 'machine',
-      'desc': 'Ізольоване зведення рук у тренажері: акцентоване навантаження та пампінг грудних м\'язів',
-    },
-    {
-      'name': 'Віджимання від підлоги',
-      'category': 'Груди',
-      'equipment': 'bodyweight',
-      'desc': 'Класична багатосуглобова вправа для грудей, передніх дельт, трицепсів та стабілізації тіла',
-    },
-    {
-      'name': 'Згинання рук зі штангою на біцепс',
-      'category': 'Руки',
-      'equipment': 'barbell',
-      'desc': 'Базова вправа: максимальне навантаження на двоголовий м\'яз плеча (біцепс)',
-    },
-    {
-      'name': 'Згинання рук з гантелями на біцепс',
-      'category': 'Руки',
-      'equipment': 'dumbbells',
-      'desc': 'Ізольована вправа з супінацією кисті для розвитку піку біцепса',
-    },
-    {
-      'name': 'Молотки з гантелями (Hammer Curls)',
-      'category': 'Руки',
-      'equipment': 'dumbbells',
-      'desc': 'Вправа нейтральним хватом: задіюються плечопроменевий м\'яз (брахіаліс), біцепс та передпліччя',
-    },
-    {
-      'name': 'Розгинання рук на трицепс у кросовері',
-      'category': 'Руки',
-      'equipment': 'machine',
-      'desc': 'Ізольоване розгинання рук на блоці: прицільне навантаження на латеральну та медіальну голівки трицепса',
-    },
-    {
-      'name': 'Французький жим з гантеллю з-за голови',
-      'category': 'Руки',
-      'equipment': 'dumbbells',
-      'desc': 'Ізоляція трицепса: максимальне розтягування довгої голівки трицепса',
-    },
-    {
-      'name': 'Французький жим зі штангою',
-      'category': 'Руки',
-      'equipment': 'barbell',
-      'desc': 'Класична вправа для формування маси та об\'єму трицепса',
-    },
-    {
-      'name': 'Зворотні віджимання від лавки',
-      'category': 'Руки',
-      'equipment': 'bodyweight',
-      'desc': 'Базова вправа з власною вагою на трицепс, передню дельту та груди',
-    },
-    {
-      'name': 'Скручування на прес',
-      'category': 'Кор',
-      'equipment': 'bodyweight',
-      'desc': 'Класична вправа для прямих м\'язів живота та формування плоского преса',
-    },
-    {
-      'name': 'Планка на ліктях',
-      'category': 'Кор',
-      'equipment': 'bodyweight',
-      'desc': 'Статична стабілізація всього кору, глибоких м\'язів преса та попереку',
-    },
-  ];
-
   Future<void> _syncDefaultExercises(Database db) async {
     const uuid = Uuid();
-    final existing = await db.query('exercises', columns: ['name']);
-    final existingNames = existing
-        .map((e) => (e['name'] as String).toLowerCase().replaceAll(' ', ''))
-        .toSet();
+    final existingRows = await db.query(
+      'exercises',
+      columns: ['id', 'name', 'primary_muscles', 'secondary_muscles'],
+    );
+    final Map<String, Map<String, dynamic>> existingByNormalized = {};
+    for (final row in existingRows) {
+      final norm = (row['name'] as String).toLowerCase().replaceAll(' ', '');
+      existingByNormalized[norm] = row;
+    }
 
     final batch = db.batch();
-    for (var ex in defaultExercises) {
-      final normalized = ex['name']!.toLowerCase().replaceAll(' ', '');
-      if (!existingNames.contains(normalized)) {
+    for (final seed in defaultExercisesCatalog) {
+      final normalized = seed.name.toLowerCase().replaceAll(' ', '');
+      final primaryJson = MuscleTaxonomy.encodeList(seed.primaryMuscles);
+      final secondaryJson = MuscleTaxonomy.encodeList(seed.secondaryMuscles);
+
+      final existingRow = existingByNormalized[normalized];
+      if (existingRow == null) {
         batch.insert('exercises', {
           'id': uuid.v4(),
-          'name': ex['name'],
-          'category': ex['category'],
-          'equipment': ex['equipment'],
-          'description': ex['desc'],
+          'name': seed.name,
+          'category': seed.category,
+          'equipment': seed.equipment,
+          'description': seed.description,
+          'primary_muscles': primaryJson,
+          'secondary_muscles': secondaryJson,
         });
-        existingNames.add(normalized);
+        existingByNormalized[normalized] = {'name': seed.name};
+      } else {
+        final currentPrimary = (existingRow['primary_muscles'] as String?)?.trim() ?? '';
+        if (currentPrimary.isEmpty || currentPrimary == '[]') {
+          batch.update(
+            'exercises',
+            {
+              'primary_muscles': primaryJson,
+              'secondary_muscles': secondaryJson,
+            },
+            where: 'id = ?',
+            whereArgs: [existingRow['id']],
+          );
+        }
       }
     }
     await batch.commit(noResult: true);
