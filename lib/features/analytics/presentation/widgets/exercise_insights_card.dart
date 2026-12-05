@@ -14,9 +14,13 @@ class ExerciseInsightsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = AppTheme.of(context);
 
-    final String bestLabel = analytics.isBodyweightMode
+    final String recordLabel = analytics.isBodyweightMode
         ? '${analytics.allTimeBestReps} повт.'
-        : '${analytics.allTimeBest1Rm.toStringAsFixed(1)} кг';
+        : '${analytics.allTimeBestWeight.toStringAsFixed(1).replaceAll('.0', '')} кг';
+
+    final String oneRmLabel = analytics.allTimeBest1Rm > 0
+        ? '${analytics.allTimeBest1Rm.toStringAsFixed(1)} кг'
+        : '—';
 
     String deltaStr = '—';
     Color deltaColor = c.textSecondary;
@@ -25,14 +29,21 @@ class ExerciseInsightsCard extends StatelessWidget {
       final last = analytics.points.last;
       if (analytics.isBodyweightMode) {
         final diff = last.maxReps - first.maxReps;
-        deltaStr = diff >= 0 ? '+$diff повт.' : '$diff повт.';
+        deltaStr = diff > 0 ? '+$diff повт.' : (diff < 0 ? '$diff повт.' : '0 повт.');
         deltaColor = diff > 0 ? c.mintAccent : (diff < 0 ? c.coralAlert : c.textSecondary);
       } else {
-        final diff = last.estimated1Rm - first.estimated1Rm;
-        final pct = first.estimated1Rm > 0 ? (diff / first.estimated1Rm) * 100.0 : 0.0;
-        final sign = diff >= 0 ? '+' : '';
-        deltaStr = '$sign${pct.toStringAsFixed(1)}%';
-        deltaColor = diff >= 0.5 ? c.mintAccent : (diff <= -1.0 ? c.coralAlert : c.textSecondary);
+        final diffW = last.maxWeight - first.maxWeight;
+        if (diffW.abs() >= 0.5) {
+          final formatted = diffW == diffW.roundToDouble()
+              ? diffW.round().toString()
+              : diffW.toStringAsFixed(1);
+          deltaStr = diffW > 0 ? '+$formatted кг' : '$formatted кг';
+          deltaColor = diffW > 0 ? c.mintAccent : c.coralAlert;
+        } else {
+          final diffR = last.repsAtMaxWeight - first.repsAtMaxWeight;
+          deltaStr = diffR > 0 ? '+$diffR повт.' : (diffR < 0 ? '$diffR повт.' : 'Стабільно');
+          deltaColor = diffR > 0 ? c.mintAccent : (diffR < 0 ? c.coralAlert : c.textSecondary);
+        }
       }
     }
 
@@ -50,7 +61,7 @@ class ExerciseInsightsCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Силова аналітика та інсайти',
+                'Силова аналітика та підказки',
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
@@ -68,8 +79,8 @@ class ExerciseInsightsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatMiniCard(
-                  label: analytics.isBodyweightMode ? 'Рекорд повт.' : 'Рекорд 1ПМ',
-                  value: bestLabel,
+                  label: analytics.isBodyweightMode ? 'Рекорд повторів' : 'Макс. робоча вага',
+                  value: recordLabel,
                   valueColor: c.amberAccent,
                   colors: c,
                 ),
@@ -83,10 +94,25 @@ class ExerciseInsightsCard extends StatelessWidget {
                   colors: c,
                 ),
               ),
-              const SizedBox(width: 8),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (!analytics.isBodyweightMode) ...[
+                Expanded(
+                  child: _StatMiniCard(
+                    label: 'Можливий макс. (1 раз / 1ПМ)',
+                    value: oneRmLabel,
+                    valueColor: c.primaryAccent,
+                    colors: c,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: _StatMiniCard(
-                  label: 'Сер. сон',
+                  label: 'Сер. сон перед трен.',
                   value: analytics.avgSleepScore != null
                       ? '${analytics.avgSleepScore!.round()}/100'
                       : '—',

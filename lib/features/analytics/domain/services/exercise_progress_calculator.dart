@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import '../../../health/domain/entities/sleep_session.dart';
 import '../../../workouts/domain/entities/workout_enums.dart';
 import '../../../workouts/domain/entities/workout_session.dart';
@@ -60,7 +59,8 @@ class ExerciseProgressCalculator {
     return result;
   }
 
-  /// Формула Еплі: при reps == 1 повертає саму вагу; при reps > 1 -> вага * (1 + повтори / 30)
+  /// Можливий максимум ваги на 1 раз (1ПМ за Еплі):
+  /// при reps == 1 повертає саму вагу; при reps > 1 -> вага * (1 + повтори / 30)
   static double calculateEpley1Rm(double weight, int reps) {
     if (weight <= 0 || reps <= 0) return 0.0;
     if (reps == 1) return weight;
@@ -105,7 +105,6 @@ class ExerciseProgressCalculator {
       if (workingSets.isEmpty) continue;
 
       double best1Rm = 0.0;
-      double tonnage = 0.0;
       double maxWeight = 0.0;
       int maxReps = 0;
       int totalReps = 0;
@@ -115,8 +114,16 @@ class ExerciseProgressCalculator {
         if (oneRm > best1Rm) best1Rm = oneRm;
         if (s.weight > maxWeight) maxWeight = s.weight;
         if (s.reps > maxReps) maxReps = s.reps;
-        tonnage += s.weight * s.reps;
         totalReps += s.reps;
+      }
+
+      // Найкращий підхід дня: при найбільшій вазі (а за рівної ваги — найбільше повторів)
+      WorkoutSet bestSet = workingSets.first;
+      for (final s in workingSets.skip(1)) {
+        if (s.weight > bestSet.weight ||
+            (s.weight == bestSet.weight && s.reps > bestSet.reps)) {
+          bestSet = s;
+        }
       }
 
       final workoutDay = DateTime(session.date.year, session.date.month, session.date.day);
@@ -133,9 +140,10 @@ class ExerciseProgressCalculator {
         _RawSessionData(
           session: session,
           workingSets: workingSets,
+          bestSet: bestSet,
           estimated1Rm: (best1Rm * 10).round() / 10.0,
-          tonnage: (tonnage * 10).round() / 10.0,
           maxWeight: (maxWeight * 10).round() / 10.0,
+          repsAtMaxWeight: bestSet.reps,
           maxReps: maxReps,
           totalReps: totalReps,
           sleepScore: sleepAnalysis?.breakdown.totalScore,
@@ -153,16 +161,28 @@ class ExerciseProgressCalculator {
     int allTimeBestReps = 0;
 
     final List<ExerciseSessionPoint> allPoints = [];
-    double runningBestScore = -1.0;
+    double runningBestWeight = -1.0;
+    int runningBestRepsAtBestWeight = -1;
+    int runningBestReps = -1;
 
     for (final raw in rawPoints) {
       if (raw.estimated1Rm > allTimeBest1Rm) allTimeBest1Rm = raw.estimated1Rm;
       if (raw.maxWeight > allTimeBestWeight) allTimeBestWeight = raw.maxWeight;
       if (raw.maxReps > allTimeBestReps) allTimeBestReps = raw.maxReps;
 
-      final double prCriterion = isBodyweightMode ? raw.maxReps.toDouble() : raw.estimated1Rm;
-      final bool isPr = prCriterion > 0 && prCriterion > runningBestScore;
-      if (isPr) runningBestScore = prCriterion;
+      final bool isPr;
+      if (isBodyweightMode) {
+        isPr = raw.maxReps > runningBestReps;
+        if (isPr) runningBestReps = raw.maxReps;
+      } else {
+        isPr = raw.maxWeight > runningBestWeight ||
+            (raw.maxWeight == runningBestWeight &&
+                raw.repsAtMaxWeight > runningBestRepsAtBestWeight);
+        if (isPr) {
+          runningBestWeight = raw.maxWeight;
+          runningBestRepsAtBestWeight = raw.repsAtMaxWeight;
+        }
+      }
 
       allPoints.add(
         ExerciseSessionPoint(
@@ -170,9 +190,10 @@ class ExerciseProgressCalculator {
           workoutId: raw.session.id,
           workoutTitle: raw.session.title,
           workingSets: raw.workingSets,
+          bestSet: raw.bestSet,
           estimated1Rm: raw.estimated1Rm,
-          tonnage: raw.tonnage,
           maxWeight: raw.maxWeight,
+          repsAtMaxWeight: raw.repsAtMaxWeight,
           maxReps: raw.maxReps,
           totalReps: raw.totalReps,
           sleepScore: raw.sleepScore,
@@ -204,7 +225,6 @@ class ExerciseProgressCalculator {
       points: filteredPoints,
       period: period,
       isBodyweightMode: isBodyweightMode,
-      avgSleepScore: avgSleepScore,
     );
 
     return ExerciseProgressAnalytics(
@@ -224,43 +244,61 @@ class ExerciseProgressCalculator {
     required List<ExerciseSessionPoint> points,
     required ExerciseProgressPeriod period,
     required bool isBodyweightMode,
-    required double? avgSleepScore,
   }) {
     if (points.isEmpty) {
       return [
         ExerciseInsight(
           title: 'Немає тренувань за період',
           description:
-              'За період «${period.label}» робочі підходи у цій вправі не знайдено. Спробуйте обрати ширший період (90 днів або Весь час).',
-          severity: ExerciseInsightSeverity.info,
-        ),
-      ];
-    }
-
-    if (points.length == 1) {
-      return const [
-        ExerciseInsight(
-          title: 'Початкова точка зафіксована',
-          description:
-              'Поки є 1 тренування з цією вправою. Проведіть ще 1–2 сесії, щоб графік і система проаналізували динаміку прогресії.',
+              'За період «${period.label}» робочі підходи у цій вправі не знайдено. Спробуйте обрати 90 днів або Весь час.',
           severity: ExerciseInsightSeverity.info,
         ),
       ];
     }
 
     final List<ExerciseInsight> list = [];
-    final first = points.first;
     final last = points.last;
+
+    // 1. Практична порада про збільшення ваги (діапазон 8-12+ повторів)
+    if (!isBodyweightMode && last.repsAtMaxWeight >= 8) {
+      final weightStr = _formatNum(last.maxWeight);
+      final inTargetRange = last.repsAtMaxWeight <= 12;
+      list.add(
+        ExerciseInsight(
+          title: inTargetRange
+              ? 'Можна підвищувати робочу вагу'
+              : 'Вагу точно пора збільшувати',
+          description:
+              'З вагою $weightStr кг ви вже робите ${last.repsAtMaxWeight} повт. '
+              '${inTargetRange ? "(ви досягли цілі 8–12 повторів)" : "(ви перевищили 12 повторів)"}. '
+              'Наступного тренування спробуйте додати +1.25–2.5 кг.',
+          severity: ExerciseInsightSeverity.good,
+        ),
+      );
+    }
+
+    if (points.length == 1) {
+      list.add(
+        const ExerciseInsight(
+          title: 'Початкова точка зафіксована',
+          description:
+              'Поки є 1 тренування з цією вправою. Проведіть ще 1–2 сесії, щоб побачити динаміку росту ваги та повторень.',
+          severity: ExerciseInsightSeverity.info,
+        ),
+      );
+      return list;
+    }
+
+    final first = points.first;
 
     if (isBodyweightMode) {
       final deltaReps = last.maxReps - first.maxReps;
-      final pct = first.maxReps > 0 ? (deltaReps / first.maxReps) * 100.0 : 0.0;
       if (deltaReps > 0) {
         list.add(
           ExerciseInsight(
-            title: 'Прогрес витривалості та сили (+$deltaReps повт.)',
+            title: 'Ріст повторень (+$deltaReps повт.)',
             description:
-                'За ${period.label.toLowerCase()} ваш максимум повторень у робочому сеті виріс на +${pct.toStringAsFixed(1)}% (з ${first.maxReps} до ${last.maxReps}).',
+                'За ${period.label.toLowerCase()} ваш максимум повторень у робочому сеті виріс з ${first.maxReps} до ${last.maxReps}.',
             severity: ExerciseInsightSeverity.good,
           ),
         );
@@ -268,9 +306,9 @@ class ExerciseProgressCalculator {
         final volDiff = last.totalReps - first.totalReps;
         list.add(
           ExerciseInsight(
-            title: 'Росте сумарний об\'єм (+$volDiff повт.)',
+            title: 'Більше сумарних повторень (+$volDiff повт.)',
             description:
-                'Максимум в одному підході стабільний (${last.maxReps} повт.), але сумарна кількість повторень за тренування зросла з ${first.totalReps} до ${last.totalReps}.',
+                'Максимум в одному підході стабільний (${last.maxReps} повт.), але за тренування ви робите більше повторень (${first.totalReps} → ${last.totalReps}).',
             severity: ExerciseInsightSeverity.good,
           ),
         );
@@ -279,61 +317,58 @@ class ExerciseProgressCalculator {
           ExerciseInsight(
             title: 'Невеликий спад повторень ($deltaReps)',
             description:
-                'Останній результат (${last.maxReps} повт.) нижчий за старт періоду (${first.maxReps} повт.). Перевірте рівень втоми та сон перед залом.',
+                'Останній результат (${last.maxReps} повт.) нижчий за старт періоду (${first.maxReps} повт.). Перевірте відновлення та сон.',
             severity: ExerciseInsightSeverity.warning,
           ),
         );
       } else {
         list.add(
           ExerciseInsight(
-            title: 'Стабільний результат (${last.maxReps} повт.)',
+            title: 'Стабільні повторення (${last.maxReps} повт.)',
             description:
-                'Показник повторень тримається на одному рівні. Спробуйте додати 1–2 повтори в першому робочому сеті або додатковий підхід.',
+                'Показник тримається на одному рівні. Спробуйте додати +1–2 повторення в першому робочому підході.',
             severity: ExerciseInsightSeverity.info,
           ),
         );
       }
     } else {
-      final delta1Rm = last.estimated1Rm - first.estimated1Rm;
-      final pct = first.estimated1Rm > 0 ? (delta1Rm / first.estimated1Rm) * 100.0 : 0.0;
+      final deltaWeight = last.maxWeight - first.maxWeight;
+      final deltaRepsAtBest = last.repsAtMaxWeight - first.repsAtMaxWeight;
 
-      if (delta1Rm >= 0.5) {
+      if (deltaWeight >= 0.5) {
         list.add(
           ExerciseInsight(
-            title: 'Прогресія навантаження (+${pct.toStringAsFixed(1)}%)',
+            title: 'Робоча вага зросла (+${_formatNum(deltaWeight)} кг)',
             description:
-                'За ${period.label.toLowerCase()} ваш розрахунковий 1ПМ зріс на +${delta1Rm.toStringAsFixed(1)} кг (з ${first.estimated1Rm.toStringAsFixed(1)} до ${last.estimated1Rm.toStringAsFixed(1)} кг).',
+                'За ${period.label.toLowerCase()} максимальна робоча вага збільшилася з ${_formatNum(first.maxWeight)} до ${_formatNum(last.maxWeight)} кг.',
             severity: ExerciseInsightSeverity.good,
           ),
         );
-      } else if (delta1Rm <= -1.0) {
+      } else if (deltaWeight.abs() < 0.5 && deltaRepsAtBest > 0) {
         list.add(
           ExerciseInsight(
-            title: 'Тимчасове зниження 1ПМ (${delta1Rm.toStringAsFixed(1)} кг)',
+            title: 'Прогрес у повтореннях (+$deltaRepsAtBest повт.)',
             description:
-                'Розрахунковий максимум знизився з ${first.estimated1Rm.toStringAsFixed(1)} до ${last.estimated1Rm.toStringAsFixed(1)} кг. Можливо, накопичилася втома або був легкий розвантажувальний день.',
+                'Вага лишилася ${_formatNum(last.maxWeight)} кг, але кількість повторень зросла з ${first.repsAtMaxWeight} до ${last.repsAtMaxWeight}!',
+            severity: ExerciseInsightSeverity.good,
+          ),
+        );
+      } else if (deltaWeight <= -1.0) {
+        list.add(
+          ExerciseInsight(
+            title: 'Зниження робочої ваги (${_formatNum(deltaWeight)} кг)',
+            description:
+                'Робоча вага знизилась із ${_formatNum(first.maxWeight)} до ${_formatNum(last.maxWeight)} кг. Можливо, варто виспатися й зробити легке відновлення.',
             severity: ExerciseInsightSeverity.warning,
           ),
         );
       } else {
         list.add(
           ExerciseInsight(
-            title: 'Силове плато (~${last.estimated1Rm.toStringAsFixed(1)} кг 1ПМ)',
+            title: 'Стабільна робоча вага (${_formatNum(last.maxWeight)} кг)',
             description:
-                'Силові показники останнім часом стабільні. Для прориву спробуйте додати +1–2 повторення або +1.25–2.5 кг на першому робочому підході.',
+                'Вага зараз тримається на одному рівні. Додавайте по 1 повторенню в кожному підході, поки не вийдете на 8–12.',
             severity: ExerciseInsightSeverity.info,
-          ),
-        );
-      }
-
-      // Перевірка "прихованого прогресу" (вага та сама, але ростуть повтори / тоннаж / 1ПМ)
-      if ((last.maxWeight - first.maxWeight).abs() < 0.1 && last.estimated1Rm > first.estimated1Rm + 0.4) {
-        list.add(
-          ExerciseInsight(
-            title: 'Прихований ріст за рахунок повторень',
-            description:
-                'Вага снаряда лишилась незмінною (${last.maxWeight.toStringAsFixed(1).replaceAll('.0', '')} кг), але за рахунок більшої кількості повторів 1ПМ виріс.',
-            severity: ExerciseInsightSeverity.good,
           ),
         );
       }
@@ -349,14 +384,14 @@ class ExerciseProgressCalculator {
           recentWithSleep.map((p) => p.sleepScore!).reduce((a, b) => a + b) / recentWithSleep.length;
       final bool hasProgressed = isBodyweightMode
           ? last.maxReps >= first.maxReps
-          : last.estimated1Rm >= first.estimated1Rm;
+          : (last.maxWeight > first.maxWeight || last.repsAtMaxWeight >= first.repsAtMaxWeight);
 
-      if (hasProgressed && recentAvg >= 75) {
+      if (hasProgressed && recentAvg >= 70) {
         list.add(
           ExerciseInsight(
             title: 'Здорова прогресія без перевтоми',
             description:
-                'Останні тренування проходять на тлі якісного відновлення (середня оцінка сну перед ними: ${recentAvg.round()}/100).',
+                'Останні тренування проходять на тлі нормального відновлення (середня оцінка сну перед ними: ${recentAvg.round()}/100).',
             severity: ExerciseInsightSeverity.good,
           ),
         );
@@ -365,27 +400,19 @@ class ExerciseProgressCalculator {
           ExerciseInsight(
             title: 'Сон обмежує силовий потенціал',
             description:
-                'Перед останніми ${recentWithSleep.length} тренуваннями середній бал сну був лише ${recentAvg.round()}/100. Покращення сну допоможе швидше додати робочу вагу.',
+                'Перед останніми ${recentWithSleep.length} тренуваннями середній бал сну був ${recentAvg.round()}/100. Покращення сну допоможе легше додавати вагу чи повтори.',
             severity: ExerciseInsightSeverity.warning,
-          ),
-        );
-      }
-    } else if (avgSleepScore == null) {
-      // Якщо немає даних сну — коротке нейтральне нагадування не потрібне, або залишаємо чистим
-      final maxTonnage = points.map((p) => p.tonnage).reduce(math.max);
-      if (!isBodyweightMode && maxTonnage > 0) {
-        list.add(
-          ExerciseInsight(
-            title: 'Піковий тоннаж у періоді: ${maxTonnage.toStringAsFixed(0)} кг',
-            description:
-                'Синхронізуйте сон у вкладці «Здоров\'я», щоб бачити вплив відновлення на силову прогресію.',
-            severity: ExerciseInsightSeverity.info,
           ),
         );
       }
     }
 
     return list;
+  }
+
+  static String _formatNum(double val) {
+    if (val == val.roundToDouble()) return val.round().toString();
+    return val.toStringAsFixed(1);
   }
 }
 
@@ -406,9 +433,10 @@ class _ExerciseAccum {
 class _RawSessionData {
   final StrengthWorkoutSession session;
   final List<WorkoutSet> workingSets;
+  final WorkoutSet bestSet;
   final double estimated1Rm;
-  final double tonnage;
   final double maxWeight;
+  final int repsAtMaxWeight;
   final int maxReps;
   final int totalReps;
   final int? sleepScore;
@@ -417,9 +445,10 @@ class _RawSessionData {
   const _RawSessionData({
     required this.session,
     required this.workingSets,
+    required this.bestSet,
     required this.estimated1Rm,
-    required this.tonnage,
     required this.maxWeight,
+    required this.repsAtMaxWeight,
     required this.maxReps,
     required this.totalReps,
     this.sleepScore,

@@ -112,26 +112,32 @@ void main() {
       );
 
       expect(analytics.isBodyweightMode, isFalse);
+      expect(
+        analytics.availableMetrics,
+        const [ExerciseProgressMetric.maxWeight, ExerciseProgressMetric.maxReps],
+      );
       expect(analytics.points.length, 2);
 
-      // w1: 50 * (1 + 6/30) = 60.0; тоннаж: 50*6 + 50*5 = 550 (розминка 70кг ігнорується!)
+      // w1: 50 * (1 + 6/30) = 60.0 (розминка 70кг ігнорується!)
       expect(analytics.points[0].estimated1Rm, closeTo(60.0, 0.1));
-      expect(analytics.points[0].tonnage, 550.0);
       expect(analytics.points[0].maxWeight, 50.0);
+      expect(analytics.points[0].bestSet.weight, 50.0);
+      expect(analytics.points[0].bestSet.reps, 6);
       expect(analytics.points[0].isPersonalRecord, isTrue);
 
-      // w2: 50 * (1 + 8/30) = 63.3; тоннаж: 50*8 + 50*8 = 800
+      // w2: 50 * (1 + 8/30) = 63.3, maxWeight = 50, repsAtMaxWeight = 8 (діапазон 8-12 -> рекомендація підвищити вагу!)
       expect(analytics.points[1].estimated1Rm, closeTo(63.3, 0.1));
-      expect(analytics.points[1].tonnage, 800.0);
+      expect(analytics.points[1].maxWeight, 50.0);
+      expect(analytics.points[1].repsAtMaxWeight, 8);
       expect(analytics.points[1].isPersonalRecord, isTrue);
       expect(analytics.avgSleepScore, greaterThanOrEqualTo(80));
 
       expect(
-        analytics.insights.any((i) => i.title.contains('Прогресія')),
+        analytics.insights.any((i) => i.title.contains('підвищувати робочу вагу')),
         isTrue,
       );
       expect(
-        analytics.insights.any((i) => i.title.contains('Прихований ріст')),
+        analytics.insights.any((i) => i.title.contains('Прогрес у повтореннях')),
         isTrue,
       );
       expect(

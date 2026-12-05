@@ -72,7 +72,7 @@ class ExerciseProgressChartCard extends StatelessWidget {
             children: analytics.availableMetrics.map((metric) {
               final isSelected = selectedMetric == metric;
               return _MetricChipButton(
-                label: metric.label,
+                label: metric.labelForMode(analytics.isBodyweightMode),
                 selected: isSelected,
                 colors: c,
                 onTap: () => onMetricChanged(metric),
@@ -133,7 +133,7 @@ class ExerciseProgressChartCard extends StatelessWidget {
       (i) => FlSpot(i.toDouble(), values[i]),
     );
 
-    final Color lineColor = selectedMetric == ExerciseProgressMetric.volume ||
+    final Color lineColor = selectedMetric == ExerciseProgressMetric.maxReps ||
             selectedMetric == ExerciseProgressMetric.totalReps
         ? c.mintAccent
         : c.primaryAccent;
@@ -439,8 +439,8 @@ class _SelectedWorkoutDetail extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             isBodyweightMode
-                ? 'Макс. повторів: ${point.maxReps} • Усього повторів: ${point.totalReps}'
-                : '1ПМ: ${point.estimated1Rm.toStringAsFixed(1)} кг • Тоннаж: ${point.tonnage.toStringAsFixed(0)} кг • Макс. вага: ${point.maxWeight.toStringAsFixed(1).replaceAll('.0', '')} кг',
+                ? 'Найкращий підхід: ${point.maxReps} повт. • Усього за тренування: ${point.totalReps} повт.'
+                : 'Найкращий підхід: ${point.bestSet.weight.toStringAsFixed(1).replaceAll('.0', '')} кг × ${point.bestSet.reps} • Можливий макс. на 1 раз (1ПМ): ${point.estimated1Rm.toStringAsFixed(1)} кг',
             style: TextStyle(fontSize: 12, color: c.primarySoft, fontWeight: FontWeight.w600),
           ),
           if (point.sleepScore != null) ...[

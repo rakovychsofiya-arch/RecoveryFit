@@ -11,7 +11,7 @@ class ExerciseProgressCubit extends Cubit<ExerciseProgressState> {
   List<ExerciseKey> _availableExercises = const [];
   ExerciseKey? _selectedExercise;
   ExerciseProgressPeriod _period = ExerciseProgressPeriod.ninetyDays;
-  ExerciseProgressMetric _metric = ExerciseProgressMetric.estimated1Rm;
+  ExerciseProgressMetric _metric = ExerciseProgressMetric.maxWeight;
 
   ExerciseProgressCubit({
     required this.getExerciseProgressUseCase,

@@ -15,16 +15,21 @@ enum ExerciseProgressPeriod {
 }
 
 enum ExerciseProgressMetric {
-  estimated1Rm('1ПМ (Еплі)', 'кг'),
-  volume('Тоннаж', 'кг'),
-  maxWeight('Макс. вага', 'кг'),
-  maxReps('Макс. повторів', 'повт.'),
+  maxWeight('Робоча вага', 'кг'),
+  maxReps('Повторення', 'повт.'),
   totalReps('Сума повторів', 'повт.');
 
   final String label;
   final String unit;
 
   const ExerciseProgressMetric(this.label, this.unit);
+
+  String labelForMode(bool isBodyweightMode) {
+    if (this == ExerciseProgressMetric.maxReps && isBodyweightMode) {
+      return 'Макс. повторів';
+    }
+    return label;
+  }
 }
 
 enum ExerciseInsightSeverity {
@@ -74,9 +79,10 @@ class ExerciseSessionPoint extends Equatable {
   final String workoutId;
   final String workoutTitle;
   final List<WorkoutSet> workingSets;
+  final WorkoutSet bestSet;
   final double estimated1Rm;
-  final double tonnage;
   final double maxWeight;
+  final int repsAtMaxWeight;
   final int maxReps;
   final int totalReps;
   final int? sleepScore;
@@ -88,9 +94,10 @@ class ExerciseSessionPoint extends Equatable {
     required this.workoutId,
     required this.workoutTitle,
     required this.workingSets,
+    required this.bestSet,
     required this.estimated1Rm,
-    required this.tonnage,
     required this.maxWeight,
+    required this.repsAtMaxWeight,
     required this.maxReps,
     required this.totalReps,
     this.sleepScore,
@@ -100,8 +107,6 @@ class ExerciseSessionPoint extends Equatable {
 
   double valueForMetric(ExerciseProgressMetric metric) {
     return switch (metric) {
-      ExerciseProgressMetric.estimated1Rm => estimated1Rm,
-      ExerciseProgressMetric.volume => tonnage,
       ExerciseProgressMetric.maxWeight => maxWeight,
       ExerciseProgressMetric.maxReps => maxReps.toDouble(),
       ExerciseProgressMetric.totalReps => totalReps.toDouble(),
@@ -113,9 +118,11 @@ class ExerciseSessionPoint extends Equatable {
         date,
         workoutId,
         workoutTitle,
+        bestSet.weight,
+        bestSet.reps,
         estimated1Rm,
-        tonnage,
         maxWeight,
+        repsAtMaxWeight,
         maxReps,
         totalReps,
         sleepScore,
@@ -155,9 +162,8 @@ class ExerciseProgressAnalytics extends Equatable {
           ExerciseProgressMetric.totalReps,
         ]
       : const [
-          ExerciseProgressMetric.estimated1Rm,
-          ExerciseProgressMetric.volume,
           ExerciseProgressMetric.maxWeight,
+          ExerciseProgressMetric.maxReps,
         ];
 
   @override
