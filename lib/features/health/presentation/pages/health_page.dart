@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_toggle_button.dart';
 import '../../../analytics/presentation/cubit/analytics_cubit.dart';
+import '../../../analytics/presentation/cubit/readiness_acwr_cubit.dart';
 import '../../../analytics/presentation/cubit/recovery_calendar_cubit.dart';
 import '../cubit/health_cubit.dart';
 import '../cubit/health_state.dart';
@@ -45,6 +46,7 @@ class HealthPage extends StatelessWidget {
                   if (!context.mounted) return;
                   context.read<AnalyticsCubit>().loadAnalytics(forceRefresh: true);
                   context.read<RecoveryCalendarCubit>().refresh();
+                  context.read<ReadinessAcwrCubit>().refresh();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       backgroundColor: AppTheme.primaryColor,

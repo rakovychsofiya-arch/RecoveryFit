@@ -6,14 +6,15 @@ import 'core/services/notification_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_cubit.dart';
 import 'features/analytics/domain/usecases/get_exercise_progress_usecase.dart';
+import 'features/analytics/domain/usecases/get_readiness_acwr_usecase.dart';
 import 'features/analytics/domain/usecases/get_recovery_calendar_usecase.dart';
 import 'features/analytics/domain/usecases/get_sleep_analytics_usecase.dart';
 import 'features/analytics/domain/usecases/get_workout_analytics_usecase.dart';
 import 'features/analytics/presentation/cubit/analytics_cubit.dart';
 import 'features/analytics/presentation/cubit/exercise_progress_cubit.dart';
 import 'features/analytics/presentation/cubit/muscle_balance_cubit.dart';
+import 'features/analytics/presentation/cubit/readiness_acwr_cubit.dart';
 import 'features/analytics/presentation/cubit/recovery_calendar_cubit.dart';
-import 'features/analytics/presentation/cubit/workout_efficiency_cubit.dart';
 import 'features/health/data/datasources/health_remote_data_source.dart';
 import 'features/health/data/repositories/health_repository_impl.dart';
 import 'features/health/domain/repositories/health_repository.dart';
@@ -95,6 +96,10 @@ void main() async {
   final getWorkoutAnalyticsUseCase = GetWorkoutAnalyticsUseCase(
     workoutRepository: workoutRepository,
   );
+  final getReadinessAcwrUseCase = GetReadinessAcwrUseCase(
+    workoutRepository: workoutRepository,
+    healthRepository: healthRepository,
+  );
   final syncWorkoutsWithHealthUseCase = SyncWorkoutsWithHealthUseCase(
     healthRepository: healthRepository,
     workoutRepository: workoutRepository,
@@ -114,6 +119,7 @@ void main() async {
     getRecoveryCalendarUseCase: getRecoveryCalendarUseCase,
     getExerciseProgressUseCase: getExerciseProgressUseCase,
     getWorkoutAnalyticsUseCase: getWorkoutAnalyticsUseCase,
+    getReadinessAcwrUseCase: getReadinessAcwrUseCase,
     syncWorkoutsWithHealthUseCase: syncWorkoutsWithHealthUseCase,
     workoutRepository: workoutRepository,
     healthRepository: healthRepository,
@@ -136,6 +142,7 @@ class FitnessApp extends StatelessWidget {
   final GetRecoveryCalendarUseCase getRecoveryCalendarUseCase;
   final GetExerciseProgressUseCase getExerciseProgressUseCase;
   final GetWorkoutAnalyticsUseCase getWorkoutAnalyticsUseCase;
+  final GetReadinessAcwrUseCase getReadinessAcwrUseCase;
   final SyncWorkoutsWithHealthUseCase syncWorkoutsWithHealthUseCase;
   final WorkoutRepositoryImpl workoutRepository;
   final HealthRepository healthRepository;
@@ -157,6 +164,7 @@ class FitnessApp extends StatelessWidget {
     required this.getRecoveryCalendarUseCase,
     required this.getExerciseProgressUseCase,
     required this.getWorkoutAnalyticsUseCase,
+    required this.getReadinessAcwrUseCase,
     required this.syncWorkoutsWithHealthUseCase,
     required this.workoutRepository,
     required this.healthRepository,
@@ -197,9 +205,9 @@ class FitnessApp extends StatelessWidget {
           ),
         ),
         BlocProvider(
-          create: (_) => WorkoutEfficiencyCubit(
-            getWorkoutAnalyticsUseCase: getWorkoutAnalyticsUseCase,
-          ),
+          create: (_) => ReadinessAcwrCubit(
+            getReadinessAcwrUseCase: getReadinessAcwrUseCase,
+          )..load(),
         ),
         BlocProvider(
           create: (_) => MuscleBalanceCubit(

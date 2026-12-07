@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_android_app/core/database/default_exercises_data.dart';
-import 'package:my_android_app/features/analytics/domain/entities/workout_efficiency.dart';
-import 'package:my_android_app/features/analytics/domain/services/workout_efficiency_calculator.dart';
+import 'package:my_android_app/features/analytics/domain/services/muscle_balance_calculator.dart';
 import 'package:my_android_app/features/workouts/domain/entities/exercise.dart';
+import 'package:my_android_app/features/workouts/domain/entities/muscle_taxonomy.dart';
 import 'package:my_android_app/features/workouts/domain/entities/workout_enums.dart';
 import 'package:my_android_app/features/workouts/domain/entities/workout_exercise.dart';
 import 'package:my_android_app/features/workouts/domain/entities/workout_session.dart';
@@ -90,19 +90,33 @@ void main() {
           .firstWhere((s) => s.category == SetCategory.working);
       expect(rdlFirstWorking.weight, closeTo(37.5, 2.5));
 
-      // Перевіряємо наявність усіх 3 категорій (Ноги, Верх, Верх + Низ)
-      final catalogMap = WorkoutEfficiencyCalculator.indexCatalogByName(_catalog());
-      final categories = demoSessions
-          .map((s) => WorkoutEfficiencyCalculator.classifyWorkoutFocus(s, catalogMap))
-          .toSet();
-      expect(
-        categories,
-        containsAll([
-          WorkoutFocusCategory.legs,
-          WorkoutFocusCategory.upper,
-          WorkoutFocusCategory.mixed,
-        ]),
-      );
+      // Перевіряємо наявність тренувань для ніг, верху та змішаних (Full Body)
+      final catalogMap = MuscleBalanceCalculator.indexCatalogByName(_catalog());
+      bool hasLegsFocus = false;
+      bool hasUpperFocus = false;
+      bool hasMixedFocus = false;
+
+      for (final s in demoSessions) {
+        bool hasLower = false;
+        bool hasUpper = false;
+        for (final ex in s.exercises) {
+          final cat = catalogMap[ex.name.trim().toLowerCase()];
+          if (cat == null) continue;
+          if (cat.primaryMuscles.any((m) => MuscleTaxonomy.regionForMuscle(m) == BodyRegion.lower)) {
+            hasLower = true;
+          }
+          if (cat.primaryMuscles.any((m) => MuscleTaxonomy.regionForMuscle(m) == BodyRegion.upper)) {
+            hasUpper = true;
+          }
+        }
+        if (hasLower && !hasUpper) hasLegsFocus = true;
+        if (hasUpper && !hasLower) hasUpperFocus = true;
+        if (hasLower && hasUpper) hasMixedFocus = true;
+      }
+
+      expect(hasLegsFocus, isTrue);
+      expect(hasUpperFocus, isTrue);
+      expect(hasMixedFocus, isTrue);
     });
   });
 }

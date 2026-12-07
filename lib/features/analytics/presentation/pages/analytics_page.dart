@@ -5,14 +5,16 @@ import '../../../../core/theme/theme_toggle_button.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../cubit/analytics_cubit.dart';
 import '../cubit/analytics_state.dart';
+import '../cubit/readiness_acwr_cubit.dart';
+import '../cubit/readiness_acwr_state.dart';
 import '../cubit/recovery_calendar_cubit.dart';
 import '../cubit/recovery_calendar_state.dart';
 import '../widgets/analytics_hub_button.dart';
 import '../widgets/recovery_calendar_card.dart';
 import 'exercise_progress_page.dart';
 import 'muscle_balance_page.dart';
+import 'readiness_acwr_page.dart';
 import 'sleep_analytics_page.dart';
-import 'workout_efficiency_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
@@ -33,12 +35,17 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     if (calendarCubit.state is RecoveryCalendarInitial) {
       calendarCubit.loadMonth(DateTime.now());
     }
+    final readinessCubit = context.read<ReadinessAcwrCubit>();
+    if (readinessCubit.state is ReadinessAcwrInitial) {
+      readinessCubit.load();
+    }
   }
 
   Future<void> _refreshAll() async {
     await Future.wait([
       context.read<RecoveryCalendarCubit>().refresh(),
       context.read<AnalyticsCubit>().loadAnalytics(forceRefresh: true),
+      context.read<ReadinessAcwrCubit>().refresh(),
     ]);
   }
 
@@ -143,15 +150,35 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
 
               const SizedBox(height: 14),
 
-              // Модуль поєднання тоннажу + пульсу з годинника: НАВАНТАЖЕННЯ І ПУЛЬС >
-              AnalyticsHubButton(
-                title: 'НАВАНТАЖЕННЯ І ПУЛЬС',
-                subtitle: 'Тоннаж, Efficiency Factor (EF) з годинника: Ноги / Верх / Змішані',
-                icon: Icons.favorite_rounded,
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const WorkoutEfficiencyPage()),
+              // Модуль готовності та безпеки прогресу: ГОТОВНІСТЬ І БЕЗПЕКА (ACWR) >
+              BlocBuilder<ReadinessAcwrCubit, ReadinessAcwrState>(
+                builder: (context, rState) {
+                  String readinessSubtitle =
+                      'Готовність до навантаження (0–100%) та баланс темпу ACWR 7/28 днів';
+                  if (rState is ReadinessAcwrLoaded) {
+                    final r = rState.analytics.readiness;
+                    final acwr = rState.analytics.currentAcwr;
+                    final parts = <String>[];
+                    if (r.score != null) {
+                      parts.add('Готовність ${r.score}% (${r.level!.label})');
+                    }
+                    if (acwr != null) {
+                      parts.add('ACWR ${acwr.toStringAsFixed(2)} • ${rState.analytics.acwrZone.label}');
+                    }
+                    if (parts.isNotEmpty) {
+                      readinessSubtitle = parts.join(' • ');
+                    }
+                  }
+                  return AnalyticsHubButton(
+                    title: 'ГОТОВНІСТЬ І БЕЗПЕКА (ACWR)',
+                    subtitle: readinessSubtitle,
+                    icon: Icons.shield_outlined,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ReadinessAcwrPage()),
+                      );
+                    },
                   );
                 },
               ),

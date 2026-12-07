@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_toggle_button.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../analytics/presentation/cubit/readiness_acwr_cubit.dart';
 import '../../../analytics/presentation/cubit/recovery_calendar_cubit.dart';
 import '../../domain/services/demo_workouts_builder.dart';
 import '../cubit/workout_history_cubit.dart';
@@ -51,6 +52,7 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
                 final count = await context.read<WorkoutHistoryCubit>().seedDemoWorkouts();
                 if (!context.mounted) return;
                 context.read<RecoveryCalendarCubit>().refresh();
+                context.read<ReadinessAcwrCubit>().refresh();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     backgroundColor: AppTheme.primaryColor,
@@ -63,6 +65,7 @@ class _WorkoutHistoryPageState extends State<WorkoutHistoryPage> {
                 final removed = await context.read<WorkoutHistoryCubit>().clearDemoWorkouts();
                 if (!context.mounted) return;
                 context.read<RecoveryCalendarCubit>().refresh();
+                context.read<ReadinessAcwrCubit>().refresh();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(

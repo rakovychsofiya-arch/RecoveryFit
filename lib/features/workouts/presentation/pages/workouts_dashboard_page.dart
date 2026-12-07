@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/theme_toggle_button.dart';
+import '../../../analytics/presentation/widgets/readiness_banner_card.dart';
 import '../../domain/entities/workout_template.dart';
 import '../../domain/usecases/get_exercises_usecase.dart';
 import '../cubit/active_workout_cubit.dart';
@@ -41,6 +42,9 @@ class _WorkoutsDashboardPageState extends State<WorkoutsDashboardPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // 0. Щоденний індекс готовності та ACWR (для безпечного вибору навантаження)
+          const ReadinessBannerCard(),
+
           // 1. Секція швидкого старту
           const Text(
             'Швидкий старт',

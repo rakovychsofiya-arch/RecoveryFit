@@ -6,9 +6,16 @@ import '../../../workouts/domain/entities/workout_session.dart';
 import '../entities/exercise_progress.dart';
 import '../entities/muscle_balance.dart';
 import '../entities/sleep_analytics.dart';
-import 'workout_efficiency_calculator.dart';
 
 class MuscleBalanceCalculator {
+  static Map<String, Exercise> indexCatalogByName(List<Exercise> catalog) {
+    final Map<String, Exercise> map = {};
+    for (final ex in catalog) {
+      map[ex.name.trim().toLowerCase()] = ex;
+    }
+    return map;
+  }
+
   static const List<({String label, List<String> muscles})> _radarAxisGroups = [
     (label: 'Груди', muscles: ['chest']),
     (label: 'Спина', muscles: ['lats', 'middle back', 'lower back', 'traps']),
@@ -26,7 +33,7 @@ class MuscleBalanceCalculator {
     required List<Exercise> catalog,
     required DateTime now,
   }) {
-    final catalogMap = WorkoutEfficiencyCalculator.indexCatalogByName(catalog);
+    final catalogMap = indexCatalogByName(catalog);
     final todayStart = DateTime(now.year, now.month, now.day);
     final cutoff = todayStart.subtract(Duration(days: period.days - 1));
 

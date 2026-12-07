@@ -331,11 +331,11 @@ class DemoWorkoutsBuilder {
         ],
       ),
 
-      // 8. Верх (7 днів тому) — з годинником (акцент на груди/плечі, менше спини -> живий баланс на павутинці)
+      // 8. Верх (6 днів тому) — з годинником (акцент на груди/плечі, менше спини -> живий баланс на павутинці та ACWR)
       StrengthWorkoutSession(
         id: '${demoIdPrefix}upper_3',
         title: 'Демо: Груди, плечі та руки',
-        date: pickFreeDay(7),
+        date: pickFreeDay(6),
         durationMinutes: 45,
         caloriesBurned: 230,
         avgHeartRate: 118,
