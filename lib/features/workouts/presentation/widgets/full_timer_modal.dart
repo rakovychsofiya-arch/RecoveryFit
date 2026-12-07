@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../cubit/active_workout_cubit.dart';
 import '../cubit/active_workout_state.dart';
@@ -18,6 +19,17 @@ class FullTimerModal extends StatelessWidget {
 
         final cubit = context.read<ActiveWorkoutCubit>();
         final isStopwatch = state.isStopwatchMode;
+        final c = AppTheme.of(context);
+        final bool isDark = c.isDark;
+
+        final Color bg = isDark ? const Color(0xFF111827) : c.cardBg;
+        final Color surface = isDark ? const Color(0xFF1F2937) : c.elevatedBg;
+        final Color track = isDark ? const Color(0xFF1E293B) : c.elevatedBg;
+        final Color accent = isDark ? const Color(0xFF0284C7) : c.primaryAccent;
+        final Color accentBright = isDark ? const Color(0xFF38BDF8) : c.primarySoft;
+        final Color textPrimary = isDark ? Colors.white : c.textPrimary;
+        final Color textSecondary = isDark ? Colors.white70 : c.textSecondary;
+        final Color textMuted = isDark ? Colors.white38 : c.textMuted;
 
         // Розрахунок прогресу для кола (від 0.0 до 1.0)
         double progress = 1.0;
@@ -31,9 +43,9 @@ class FullTimerModal extends StatelessWidget {
 
         return Container(
           height: MediaQuery.of(context).size.height * 0.88,
-          decoration: const BoxDecoration(
-            color: Color(0xFF111827), // Стильний темний фон як на фото
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
           child: Column(
@@ -43,27 +55,27 @@ class FullTimerModal extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.keyboard_arrow_down, size: 32, color: Colors.white70),
+                    icon: Icon(Icons.keyboard_arrow_down, size: 32, color: textSecondary),
                     tooltip: 'Згорнути та повернутись до вправ',
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const Text(
+                  Text(
                     'Таймер відпочинку',
-                    style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: textPrimary, fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 24, color: Colors.white54),
+                    icon: Icon(Icons.close, size: 24, color: textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
-              // 2. Перемикач режимів: Timer / Stopwatch (як на фото)
+              // 2. Перемикач режимів: Timer / Stopwatch
               Container(
                 height: 48,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1F2937),
+                  color: surface,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 padding: const EdgeInsets.all(4),
@@ -75,14 +87,14 @@ class FullTimerModal extends StatelessWidget {
                         onTap: () => cubit.setStopwatchMode(false),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: !isStopwatch ? const Color(0xFF0284C7) : Colors.transparent,
+                            color: !isStopwatch ? accent : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             'Таймер',
                             style: TextStyle(
-                              color: !isStopwatch ? Colors.white : Colors.white60,
+                              color: !isStopwatch ? Colors.white : textSecondary,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -96,14 +108,14 @@ class FullTimerModal extends StatelessWidget {
                         onTap: () => cubit.setStopwatchMode(true),
                         child: Container(
                           decoration: BoxDecoration(
-                            color: isStopwatch ? const Color(0xFF0284C7) : Colors.transparent,
+                            color: isStopwatch ? accent : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             'Секундомір',
                             style: TextStyle(
-                              color: isStopwatch ? Colors.white : Colors.white60,
+                              color: isStopwatch ? Colors.white : textSecondary,
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
                             ),
@@ -117,7 +129,7 @@ class FullTimerModal extends StatelessWidget {
 
               const Spacer(),
 
-              // 3. Велике синє кільце з таймером у центрі та кнопками -15с / +15с
+              // 3. Велике кільце з таймером у центрі та кнопками -15с / +15с
               SizedBox(
                 width: 270,
                 height: 270,
@@ -129,8 +141,8 @@ class FullTimerModal extends StatelessWidget {
                       size: const Size(260, 260),
                       painter: _CircleTimerPainter(
                         progress: isStopwatch ? 1.0 : progress,
-                        trackColor: const Color(0xFF1E293B),
-                        progressColor: const Color(0xFF0284C7),
+                        trackColor: track,
+                        progressColor: accent,
                         strokeWidth: 9.0,
                       ),
                     ),
@@ -141,10 +153,10 @@ class FullTimerModal extends StatelessWidget {
                         left: 20,
                         child: TextButton(
                           onPressed: () => cubit.adjustTimer(-15),
-                          child: const Text(
+                          child: Text(
                             '-15s',
                             style: TextStyle(
-                              color: Color(0xFF38BDF8),
+                              color: accentBright,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -155,8 +167,8 @@ class FullTimerModal extends StatelessWidget {
                     // Цифри таймера по центру
                     Text(
                       displayTime,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: textPrimary,
                         fontSize: 54,
                         fontWeight: FontWeight.w300,
                         letterSpacing: 2,
@@ -169,10 +181,10 @@ class FullTimerModal extends StatelessWidget {
                         right: 20,
                         child: TextButton(
                           onPressed: () => cubit.adjustTimer(15),
-                          child: const Text(
+                          child: Text(
                             '+15s',
                             style: TextStyle(
-                              color: Color(0xFF38BDF8),
+                              color: accentBright,
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                             ),
@@ -191,7 +203,7 @@ class FullTimerModal extends StatelessWidget {
                 height: 56,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF0284C7),
+                    backgroundColor: accent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                   onPressed: () {
@@ -221,26 +233,26 @@ class FullTimerModal extends StatelessWidget {
                         cubit.stopRestTimer();
                       }
                     },
-                    icon: const Icon(Icons.refresh, color: Colors.white60, size: 18),
-                    label: const Text('Скинути', style: TextStyle(color: Colors.white70)),
+                    icon: Icon(Icons.refresh, color: textSecondary, size: 18),
+                    label: Text('Скинути', style: TextStyle(color: textSecondary)),
                   ),
                   if (!isStopwatch) ...[
                     const SizedBox(width: 16),
-                    _quickTimeButton('60с', 60, cubit),
+                    _quickTimeButton('60с', 60, cubit, track, textSecondary),
                     const SizedBox(width: 8),
-                    _quickTimeButton('90с', 90, cubit),
+                    _quickTimeButton('90с', 90, cubit, track, textSecondary),
                     const SizedBox(width: 8),
-                    _quickTimeButton('120с', 120, cubit),
+                    _quickTimeButton('120с', 120, cubit, track, textSecondary),
                   ],
                 ],
               ),
               const SizedBox(height: 16),
 
               // Підказка, що таймер не блокує вправи
-              const Text(
+              Text(
                 '💡 Таймер продовжує йти у фоні! Натисніть "⌄", щоб редагувати вагу чи додавати сети.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white38, fontSize: 11),
+                style: TextStyle(color: textMuted, fontSize: 11),
               ),
               const SizedBox(height: 8),
             ],
@@ -250,19 +262,25 @@ class FullTimerModal extends StatelessWidget {
     );
   }
 
-  Widget _quickTimeButton(String label, int seconds, ActiveWorkoutCubit cubit) {
+  Widget _quickTimeButton(
+    String label,
+    int seconds,
+    ActiveWorkoutCubit cubit,
+    Color chipBg,
+    Color textColor,
+  ) {
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: () => cubit.startRestTimer(seconds),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(
-          color: const Color(0xFF1E293B),
+          color: chipBg,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
+          style: TextStyle(color: textColor, fontSize: 12, fontWeight: FontWeight.w600),
         ),
       ),
     );
