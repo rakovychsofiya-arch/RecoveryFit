@@ -31,7 +31,7 @@ class _ReadinessAcwrPageState extends State<ReadinessAcwrPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Готовність і безпека (ACWR)'),
+        title: const Text('Готовність і навантаження (ACWR)'),
         actions: [
           const ThemeToggleButton(),
           IconButton(
@@ -376,7 +376,7 @@ class _AcwrSectionCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Безпека прогресії (ACWR 7/28 дн.)',
+                  'Динаміка навантаження (ACWR 7/28 дн.)',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -856,7 +856,7 @@ class _RehabInsightsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Рекомендації для безпечного відновлення',
+            'Інформаційні рекомендації щодо відновлення',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.bold,

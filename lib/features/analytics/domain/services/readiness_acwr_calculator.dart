@@ -514,7 +514,7 @@ class ReadinessAcwrCalculator {
             ExerciseInsight(
               title: 'Різкий стрибок навантаження (ACWR ${acwr.toStringAsFixed(2)} > 1.5)',
               description:
-                  'Гостре навантаження за 7 днів (${acute7d.toStringAsFixed(0)} AU/день) перевищує 28-денну базу (${chronic28d.toStringAsFixed(0)} AU/день) у ${acwr.toStringAsFixed(2)} раза. У реабілітації це зона підвищеного ризику перевтоми та рецидиву травм — заплануйте 1–2 дні легкого відновлення.',
+                  'Гостре навантаження за 7 днів (${acute7d.toStringAsFixed(0)} AU/день) перевищує 28-денну базу (${chronic28d.toStringAsFixed(0)} AU/день) у ${acwr.toStringAsFixed(2)} раза. Це зона підвищеного темпу навантаження — варто запланувати 1–2 дні легкого відновлення та орієнтуватися на самопочуття і рекомендації фахівця.',
               severity: ExerciseInsightSeverity.warning,
             ),
           );

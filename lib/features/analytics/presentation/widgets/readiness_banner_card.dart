@@ -85,7 +85,7 @@ class ReadinessBannerCard extends StatelessWidget {
                                 child: Text(
                                   level != null
                                       ? 'Готовність: ${level.label}'
-                                      : 'Безпека навантаження',
+                                      : 'Темп навантаження',
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,

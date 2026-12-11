@@ -170,7 +170,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     }
                   }
                   return AnalyticsHubButton(
-                    title: 'ГОТОВНІСТЬ І БЕЗПЕКА (ACWR)',
+                    title: 'ГОТОВНІСТЬ І НАВАНТАЖЕННЯ (ACWR)',
                     subtitle: readinessSubtitle,
                     icon: Icons.shield_outlined,
                     onTap: () {
