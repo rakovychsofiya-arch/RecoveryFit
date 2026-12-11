@@ -8,7 +8,7 @@ class SleepAnalyticsCalculator {
       '1) Тривалість (оптимум 7.5–9 год); '
       '2) Архітектура стадій — Глибокий сон (15–20% для фізичного відновлення м\'язів) та REM (20–25% для відновлення нервової системи); '
       '3) Ефективність (частка часу без нічних пробуджень, норма ≥ 90%); '
-      '4) Регулярність графіка засинання (SRI ±30 хв) та поправка по нічному пульсу відносно вашої особистої 14–30-денної норми. '
+      '4) Стабільність часу засинання (відхилення ±30 хв від вашого середнього графіка) та поправка по нічному пульсу відносно вашої особистої 14–30-денної норми. '
       'Якщо фази сну не передались, формула автоматично перераховує бали лише за доступними метриками.';
 
   /// Визначає "ніч" за датою пробудження (наприклад, сон з 23:30 04.12 по 07:15 05.12 належить 05.12).
@@ -331,7 +331,7 @@ class SleepAnalyticsCalculator {
     final periodBedtimes = analyzedNights.map((n) => minutesFromMidnight(n.session.startTime)).toList();
     final avgBedtime = (periodBedtimes.reduce((a, b) => a + b) / periodBedtimes.length).round();
 
-    // Sleep Regularity Index (SRI) за стандартним відхиленням часу засинання
+    // Індекс стабільності часу засинання за стандартним відхиленням (спрощена метрика, відмінна від епохального SRI)
     double? sri;
     double? bedtimeStdDev;
     if (periodBedtimes.length >= 2) {
@@ -494,18 +494,18 @@ class SleepAnalyticsCalculator {
       ));
     }
 
-    // 3. Регулярність (SRI)
+    // 3. Стабільність часу засинання
     if (sri != null && bedtimeStdDev != null) {
       if (sri < 70) {
         insights.add(SleepInsight(
-          title: 'Високий «соціальний джетлаг» (SRI ${sri.round()}%)',
+          title: 'Нестабільний графік засинання (індекс стабільності ${sri.round()}%)',
           description:
               'Час засинання «плаває» приблизно на ±${bedtimeStdDev.round()} хв. Дослідження показують, що коливання понад 60 хв погіршують відновлення навіть при 8 год сну.',
           severity: SleepInsightSeverity.alert,
         ));
       } else if (sri >= 85) {
         insights.add(SleepInsight(
-          title: 'Стабільний циркадний графік (SRI ${sri.round()}%)',
+          title: 'Стабільний графік засинання (індекс стабільності ${sri.round()}%)',
           description:
               'Відхилення часу засинання в межах ±${bedtimeStdDev.round()} хв — чудовий стабільний ритм для ЦНС і серця.',
           severity: SleepInsightSeverity.good,
@@ -608,7 +608,7 @@ class SleepAnalyticsCalculator {
       'За останні ${period.days} днів середня оцінка склала $avgScore/100 (${_ratingForScore(avgScore)}) при середній тривалості ${(avgMinutes / 60).toStringAsFixed(1)} год і засинанні близько ${formatMinutesFromMidnight(avgBedtimeMin)}.',
     ];
     if (sri != null) {
-      parts.add('Регулярність сну (SRI): ${sri.round()}%.');
+      parts.add('Індекс стабільності засинання: ${sri.round()}%.');
     }
     if (socialJetlagMinutes != null) {
       parts.add('Соціальний джетлаг (будні ↔ вихідні): ${_formatMinutesPhrase(socialJetlagMinutes)}.');

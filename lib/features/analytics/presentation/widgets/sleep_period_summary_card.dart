@@ -175,7 +175,7 @@ class SleepPeriodSummaryCard extends StatelessWidget {
                 child: _PeriodStatChip(
                   icon: Icons.repeat_rounded,
                   iconColor: c.mintAccent,
-                  label: 'Регулярність SRI',
+                  label: 'Стабільність засинання',
                   value: analytics.sleepRegularityIndex != null
                       ? '${analytics.sleepRegularityIndex!.round()}%'
                       : '—',

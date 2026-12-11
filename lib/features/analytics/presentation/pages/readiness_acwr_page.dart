@@ -480,9 +480,9 @@ class _AcwrSectionCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _LegendDot(color: c.primaryAccent, text: '< 0.8 Низький темп'),
-                _LegendDot(color: c.mintAccent, text: '0.8–1.3 Безпечна зона'),
+                _LegendDot(color: c.mintAccent, text: '0.8–1.3 Оптимальний коридор'),
                 _LegendDot(color: c.amberAccent, text: '1.3–1.5 Обережно'),
-                _LegendDot(color: c.coralAlert, text: '> 1.5 Ризик травми'),
+                _LegendDot(color: c.coralAlert, text: '> 1.5 Високий темп навантаження'),
               ],
             )
           else

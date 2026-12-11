@@ -14,7 +14,7 @@ enum ReadinessLevel {
 
 enum AcwrZone {
   underload('Недовантаження', '< 0.8'),
-  sweetSpot('Безпечна зона прогресу', '0.8 – 1.3'),
+  sweetSpot('Оптимальний коридор', '0.8 – 1.3'),
   caution('Підвищений темп', '1.3 – 1.5'),
   highRisk('Ризик перевантаження', '> 1.5'),
   insufficientData('Недостатньо даних', '—');
