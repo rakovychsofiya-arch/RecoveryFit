@@ -73,6 +73,8 @@ class MuscleBalanceCalculator {
             : _fallbackPrimaryMuscles(wEx.name);
         final secondaryMuscles = catalogEx?.secondaryMuscles ?? const <String>[];
 
+        if (primaryMuscles.isEmpty && secondaryMuscles.isEmpty) continue;
+
         for (final set in workingSets) {
           totalRawWorkingSets++;
           final setTonnage = set.weight > 0 ? set.weight * set.reps : 0.0;
@@ -167,7 +169,7 @@ class MuscleBalanceCalculator {
     if (lower.contains('прес') || lower.contains('планк') || lower.contains('скруч')) {
       return const ['abdominals'];
     }
-    return const ['chest'];
+    return const [];
   }
 
   static List<ExerciseInsight> _buildInsights({

@@ -107,5 +107,41 @@ void main() {
         isTrue,
       );
     });
+
+    test('ignores unrecognized custom exercises without inflating chest', () {
+      final now = DateTime(2026, 12, 5, 18, 0);
+      final workouts = [
+        StrengthWorkoutSession(
+          id: 'custom_unknown',
+          title: 'Реабілітація',
+          date: DateTime(2026, 12, 4),
+          durationMinutes: 30,
+          exercises: const [
+            WorkoutExercise(
+              id: 'u1',
+              name: 'Вправа на рівновагу та координацію',
+              equipment: EquipmentType.bodyweight,
+              sets: [
+                WorkoutSet(weight: 0, reps: 15, category: SetCategory.working),
+                WorkoutSet(weight: 0, reps: 15, category: SetCategory.working),
+              ],
+            ),
+          ],
+        ),
+      ];
+
+      final analytics = MuscleBalanceCalculator.analyze(
+        period: AnalyticsPeriod.twoWeeks,
+        workouts: workouts,
+        catalog: catalog,
+        now: now,
+      );
+
+      expect(analytics.hasData, isFalse);
+      expect(analytics.totalRawWorkingSets, 0);
+      expect(analytics.muscleDetails, isEmpty);
+      final chestAxis = analytics.radarAxes.firstWhere((a) => a.label == 'Груди');
+      expect(chestAxis.effectiveSets, 0.0);
+    });
   });
 }
