@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/core/database/default_exercises_data.dart';
-import 'package:my_android_app/features/workouts/domain/entities/muscle_taxonomy.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_enums.dart';
+import 'package:recovery_fit/core/database/default_exercises_data.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/muscle_taxonomy.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_enums.dart';
 
 void main() {
   group('Default exercises catalog & MuscleTaxonomy', () {

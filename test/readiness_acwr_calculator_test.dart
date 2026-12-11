@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/features/analytics/domain/entities/readiness_acwr.dart';
-import 'package:my_android_app/features/analytics/domain/services/readiness_acwr_calculator.dart';
-import 'package:my_android_app/features/health/domain/entities/sleep_session.dart';
-import 'package:my_android_app/features/health/domain/services/demo_health_data_generator.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_enums.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_exercise.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_session.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_set.dart';
-import 'package:my_android_app/features/workouts/domain/services/demo_workouts_builder.dart';
+import 'package:recovery_fit/features/analytics/domain/entities/readiness_acwr.dart';
+import 'package:recovery_fit/features/analytics/domain/services/readiness_acwr_calculator.dart';
+import 'package:recovery_fit/features/health/domain/entities/sleep_session.dart';
+import 'package:recovery_fit/features/health/domain/services/demo_health_data_generator.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_enums.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_exercise.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_session.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_set.dart';
+import 'package:recovery_fit/features/workouts/domain/services/demo_workouts_builder.dart';
 
 SleepSession _buildNight({
   required DateTime wakeDay,

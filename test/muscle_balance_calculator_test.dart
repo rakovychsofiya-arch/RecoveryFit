@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/core/database/default_exercises_data.dart';
-import 'package:my_android_app/features/analytics/domain/entities/sleep_analytics.dart';
-import 'package:my_android_app/features/analytics/domain/services/muscle_balance_calculator.dart';
-import 'package:my_android_app/features/workouts/domain/entities/exercise.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_enums.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_exercise.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_session.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_set.dart';
+import 'package:recovery_fit/core/database/default_exercises_data.dart';
+import 'package:recovery_fit/features/analytics/domain/entities/sleep_analytics.dart';
+import 'package:recovery_fit/features/analytics/domain/services/muscle_balance_calculator.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/exercise.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_enums.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_exercise.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_session.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_set.dart';
 
 List<Exercise> _seedToEntities() {
   return defaultExercisesCatalog.map((s) {

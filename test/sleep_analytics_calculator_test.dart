@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/features/analytics/domain/entities/sleep_analytics.dart';
-import 'package:my_android_app/features/analytics/domain/services/sleep_analytics_calculator.dart';
-import 'package:my_android_app/features/health/domain/entities/sleep_session.dart';
+import 'package:recovery_fit/features/analytics/domain/entities/sleep_analytics.dart';
+import 'package:recovery_fit/features/analytics/domain/services/sleep_analytics_calculator.dart';
+import 'package:recovery_fit/features/health/domain/entities/sleep_session.dart';
 
 void main() {
   group('SleepAnalyticsCalculator', () {

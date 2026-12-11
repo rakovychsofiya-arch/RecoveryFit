@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/core/theme/app_theme.dart';
-import 'package:my_android_app/features/analytics/domain/entities/recovery_calendar.dart';
-import 'package:my_android_app/features/analytics/presentation/widgets/recovery_calendar_card.dart';
+import 'package:recovery_fit/core/theme/app_theme.dart';
+import 'package:recovery_fit/features/analytics/domain/entities/recovery_calendar.dart';
+import 'package:recovery_fit/features/analytics/presentation/widgets/recovery_calendar_card.dart';
 
 void main() {
   testWidgets('RecoveryCalendarCard displays legend, handles day tap and builds in both themes',

@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_android_app/features/analytics/domain/entities/recovery_calendar.dart';
-import 'package:my_android_app/features/analytics/domain/services/recovery_calendar_calculator.dart';
-import 'package:my_android_app/features/health/domain/entities/sleep_session.dart';
-import 'package:my_android_app/features/workouts/domain/entities/workout_session.dart';
+import 'package:recovery_fit/features/analytics/domain/entities/recovery_calendar.dart';
+import 'package:recovery_fit/features/analytics/domain/services/recovery_calendar_calculator.dart';
+import 'package:recovery_fit/features/health/domain/entities/sleep_session.dart';
+import 'package:recovery_fit/features/workouts/domain/entities/workout_session.dart';
 
 SleepSession _night({
   required DateTime wakeDay,
